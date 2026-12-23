@@ -178,10 +178,8 @@ void ElementText::OnRender()
 	// Do a visibility test against the scissor region to avoid unnecessary render calls. Instead of handling
 	// culling in complicated transform cases, for simplicity we always proceed to render if one is detected.
 	Rectanglei scissor_region = render_manager.GetScissorRegion();
-	if (!scissor_region.Valid())
-		scissor_region = Rectanglei::FromSize(render_manager.GetViewport());
 
-	if (!GetTransformState() || !GetTransformState()->GetTransform())
+	if (scissor_region.Valid() && (!GetTransformState() || !GetTransformState()->GetTransform()))
 	{
 		const FontMetrics& font_metrics = GetFontEngineInterface()->GetFontMetrics(GetFontFaceHandle());
 		const int ascent = Math::RoundUpToInteger(font_metrics.ascent);
