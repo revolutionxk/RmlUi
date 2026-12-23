@@ -24,7 +24,12 @@ StyleSheetFactory::StyleSheetFactory() :
 		{"only-of-type", StructuralSelectorType::Only_Of_Type},
 		{"empty", StructuralSelectorType::Empty},
 		{"not", StructuralSelectorType::Not},
+		{"is", StructuralSelectorType::Is},
+		{"where", StructuralSelectorType::Is},
+		{"has", StructuralSelectorType::Has},
 		{"scope", StructuralSelectorType::Scope},
+		{"root", StructuralSelectorType::Root},
+		{"enabled", StructuralSelectorType::Enabled},
 	}
 {}
 
@@ -67,6 +72,18 @@ void StyleSheetFactory::ClearStyleSheetCache()
 	instance->stylesheets.clear();
 }
 
+// Selectors inside :has() start at the tested element, thus '> img' becomes ':scope > img'.
+static String AnchorRelativeSelectors(const String& selectors)
+{
+	StringList list;
+	StringUtilities::ExpandString(list, selectors, ',', '(', ')');
+	for (String& selector : list)
+		selector = ":scope " + selector;
+	String result;
+	StringUtilities::JoinString(result, list);
+	return result;
+}
+
 StructuralSelector StyleSheetFactory::GetSelector(const String& name)
 {
 	SelectorMap::const_iterator it;
@@ -89,7 +106,9 @@ StructuralSelector StyleSheetFactory::GetSelector(const String& name)
 	case StructuralSelectorType::Nth_Last_Child:
 	case StructuralSelectorType::Nth_Of_Type:
 	case StructuralSelectorType::Nth_Last_Of_Type:
-	case StructuralSelectorType::Not: requires_parameter = true; break;
+	case StructuralSelectorType::Not:
+	case StructuralSelectorType::Is:
+	case StructuralSelectorType::Has: requires_parameter = true; break;
 	default: break;
 	}
 
@@ -111,15 +130,21 @@ StructuralSelector StyleSheetFactory::GetSelector(const String& name)
 	{
 		const String parameters = StringUtilities::StripWhitespace(StringView(name, parameter_start + 1, parameter_end - (parameter_start + 1)));
 
-		if (selector_type == StructuralSelectorType::Not)
+		if (selector_type == StructuralSelectorType::Not || selector_type == StructuralSelectorType::Is ||
+			selector_type == StructuralSelectorType::Has)
 		{
+			const bool is_relative = (selector_type == StructuralSelectorType::Has);
 			auto list = MakeShared<SelectorTree>();
 			list->root = MakeUnique<StyleSheetNode>();
-			list->leafs = StyleSheetParser::ConstructNodes(*list->root, parameters);
+			list->leafs = StyleSheetParser::ConstructNodes(*list->root, is_relative ? AnchorRelativeSelectors(parameters) : parameters);
 
 			int specificity = 0;
 			for (const StyleSheetNode* node : list->leafs)
 				specificity = Math::Max(specificity, node->GetSpecificity());
+			if (is_relative)
+				specificity = Math::Max(specificity - SelectorSpecificity::PseudoClass, 0);
+			if (name.compare(0, parameter_start, "where") == 0)
+				specificity = 0;
 
 			return StructuralSelector(selector_type, std::move(list), specificity);
 		}

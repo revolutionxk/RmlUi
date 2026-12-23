@@ -1,6 +1,9 @@
 #include "StyleSheetSelector.h"
 #include "../../Include/RmlUi/Core/Element.h"
+#include "../../Include/RmlUi/Core/ElementDocument.h"
+#include "ElementStyle.h"
 #include "StyleSheetNode.h"
+#include <algorithm>
 #include <tuple>
 
 namespace Rml {
@@ -60,6 +63,25 @@ bool operator==(const CompoundSelector& a, const CompoundSelector& b)
 	if (a.combinator != b.combinator)
 		return false;
 	return true;
+}
+
+static bool MatchesAny(const StructuralSelector& selector, const Element* element, const Element* scope)
+{
+	RMLUI_ASSERT(selector.selector_tree);
+	const auto& leafs = selector.selector_tree->leafs;
+	return std::any_of(leafs.begin(), leafs.end(), [&](const StyleSheetNode* node) { return node->IsApplicable(element, scope); });
+}
+
+static bool HasMatchingDescendant(const StructuralSelector& selector, const Element* element, const Element* scope)
+{
+	const int num_children = element->GetNumChildren();
+	for (int i = 0; i < num_children; i++)
+	{
+		const Element* child = element->GetChild(i);
+		if (!IsTextElement(child) && (MatchesAny(selector, child, scope) || HasMatchingDescendant(selector, child, scope)))
+			return true;
+	}
+	return false;
 }
 
 bool IsSelectorApplicable(const Element* element, const StructuralSelector& selector, const Element* scope)
@@ -327,28 +349,26 @@ bool IsSelectorApplicable(const Element* element, const StructuralSelector& sele
 		return element->GetNumChildren() == 0;
 	}
 	break;
-	case StructuralSelectorType::Not:
+	case StructuralSelectorType::Not: return !MatchesAny(selector, element, scope);
+	case StructuralSelectorType::Is: return MatchesAny(selector, element, scope);
+	case StructuralSelectorType::Has:
 	{
-		if (!selector.selector_tree)
+		element->GetStyle()->SetTestedForDescendants();
+
+		if (HasMatchingDescendant(selector, element, element))
+			return true;
+
+		// The selectors may also refer to the siblings following the element, and to anything inside of them.
+		for (const Element* sibling = element->GetNextSibling(); sibling; sibling = sibling->GetNextSibling())
 		{
-			RMLUI_ERROR;
-			return false;
+			if (!IsTextElement(sibling) && (MatchesAny(selector, sibling, element) || HasMatchingDescendant(selector, sibling, element)))
+				return true;
 		}
-
-		bool inner_selector_matches = false;
-
-		for (const StyleSheetNode* node : selector.selector_tree->leafs)
-		{
-			if (node->IsApplicable(element, scope))
-			{
-				inner_selector_matches = true;
-				break;
-			}
-		}
-
-		return !inner_selector_matches;
+		return false;
 	}
 	break;
+	case StructuralSelectorType::Root: return element == element->GetOwnerDocument();
+	case StructuralSelectorType::Enabled: return !element->IsPseudoClassSet("disabled");
 	case StructuralSelectorType::Scope:
 	{
 		return scope && element == scope;

@@ -80,7 +80,11 @@ enum class StructuralSelectorType {
 	Only_Of_Type,
 	Empty,
 	Not,
+	Is,
+	Has,
 	Scope,
+	Root,
+	Enabled,
 };
 struct StructuralSelector {
 	StructuralSelector(StructuralSelectorType type, int a, int b) : type(type), a(a), b(b) {}
@@ -97,7 +101,7 @@ struct StructuralSelector {
 	// Specificity is usually determined like a pseudo class, but some types override this value.
 	int specificity = SelectorSpecificity::PseudoClass;
 
-	// For selectors that contain internal selectors such as :not().
+	// For selectors that contain internal selectors such as :not(), :is(), and :has().
 	SharedPtr<const SelectorTree> selector_tree;
 };
 bool operator==(const StructuralSelector& a, const StructuralSelector& b);

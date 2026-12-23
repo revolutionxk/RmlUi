@@ -2539,6 +2539,12 @@ void Element::DirtyDefinition(DirtyNodes dirty_nodes)
 			parent->dirty_child_definitions = true;
 		break;
 	}
+
+	for (Element* ancestor = parent; ancestor; ancestor = ancestor->parent)
+	{
+		if (ancestor->meta->style.IsTestedForDescendants())
+			ancestor->dirty_definition = true;
+	}
 }
 
 void Element::UpdateDefinition()

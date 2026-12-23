@@ -191,6 +191,15 @@ static const Vector<QuerySelector> query_selectors =
 	{ "div.hello:not(.world)",       "X" },
 	{ ":not(div,:nth-child(2),p *)", "A C D E F G H I" },
 
+	{ ":is(#A, #B, h3)",             "A B E" },
+	{ "#P > :where(#D, h3) span",    "D0 D1" },
+	{ "p:has(span)",                 "D F",             SelectorOp::RemoveElementsByIds,  "F0",    "D" },
+	{ "#P:has(> #D)",                "P" },
+	{ "#P:has(> #D0)",               "" },
+	{ "p:has(+ h3)",                 "D",               SelectorOp::RemoveElementsByIds,  "E",     "" },
+	{ "#P:has(:hover) #A",           "",                SelectorOp::SetHover,             "D0",    "A" },
+	{ "p:not(:has(span, #F0))",      "B C G H" },
+
 	{ ".hello + .world",             "Y",               SelectorOp::RemoveClasses,        "hello", ""  },
 	{ "#B ~ h3",                     "E",               SelectorOp::RemoveId,             "B", ""  },
 	{ "#Z + div > :nth-child(2)",    "B",               SelectorOp::RemoveId,             "Z", ""  },

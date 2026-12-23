@@ -107,6 +107,10 @@ public:
 	const Property* GetLocalShorthand(ShorthandId id) const;
 	/// Returns the local style properties, excluding any properties from local classes.
 	const PropertyDictionary& GetLocalStyleProperties() const;
+	/// Marks the element as the subject of a :has() selector, so that its style is updated whenever its descendants change.
+	void SetTestedForDescendants() { tested_for_descendants = true; }
+	bool IsTestedForDescendants() const { return tested_for_descendants; }
+
 	/// Returns the text of a local property that is stored as a string, or nothing.
 	String GetLocalString(PropertyId id) const;
 
@@ -235,6 +239,8 @@ private:
 	PropertyIdSet dirty_properties;
 	UnorderedSet<String> dirty_variables;
 	UnorderedSet<ShorthandId> dirty_var_shorthands;
+
+	bool tested_for_descendants = false;
 };
 
 } // namespace Rml
