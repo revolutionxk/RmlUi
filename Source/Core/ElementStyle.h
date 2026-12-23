@@ -178,6 +178,8 @@ private:
 		PropertyIdSet& properties;
 		const UnorderedSet<String>& variables;
 		const UnorderedSet<ShorthandId>& var_shorthands;
+
+		bool IsVariableDirty(const String& name) const;
 	};
 	struct PropertyElementPair {
 		const Property* property = nullptr;
@@ -188,6 +190,9 @@ private:
 	DirtyPropertiesRef GetDirtyPropertiesRef();
 
 	void DirtyProperties(const PropertyIdSet& properties);
+	void DirtyIfAnyVariableDirty(PropertyId id, const SmallUnorderedSet<String>& variable_dependencies);
+
+	bool HasVarShorthands() const;
 
 	const Property* ResolveVariables(PropertyId id, const Property* property, SmallUnorderedSet<String>& variable_dependencies,
 		Property& property_storage) const;
@@ -210,6 +215,9 @@ private:
 		SmallUnorderedSet<String>& variable_dependencies, SmallUnorderedSet<String>& cycle_chain, String& result);
 	static bool SubstituteVariables(const PropertySources& sources, String value, SmallUnorderedSet<String>& variable_dependencies,
 		SmallUnorderedSet<String>& cycle_chain, String& result);
+	/// Substitutes any variables, and then any 'currentcolor' keywords using the color of the given element.
+	static bool SubstituteVariablesAndColor(const PropertySources& sources, const String& value, Element* color_element,
+		SmallUnorderedSet<String>& variable_dependencies, String& result);
 
 	static const Property* ResolveVariables(const PropertySources& sources, const PropertyDictionary& substituted_shorthands, PropertyId id,
 		const Property* property, SmallUnorderedSet<String>& variable_dependencies, Property& property_storage);

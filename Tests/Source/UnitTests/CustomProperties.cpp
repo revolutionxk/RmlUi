@@ -11,9 +11,13 @@
 #include <RmlUi/Core/DataModelHandle.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ElementInstancer.h>
+#include <RmlUi/Core/Factory.h>
+#include <RmlUi/Core/PropertyIdSet.h>
 #include <Shell.h>
 #include <algorithm>
 #include <doctest.h>
+#include <utility>
 
 using namespace Rml;
 
@@ -1515,6 +1519,94 @@ TEST_CASE("custom_properties.misc_properties")
 		REQUIRE(sigma_property);
 		CHECK(sigma_property->Get<float>() == 10.f);
 	}
+
+	document->Close();
+	TestsShell::ShutdownShell();
+}
+
+static const String document_current_color_rml = R"(
+<rml>
+<head>
+	<style>
+		body { left: 0; top: 0; width: 100px; height: 100px; color: #010101; --accent: #020202; --edge: 2px currentcolor; }
+		div { display: block; }
+		#property { border-top-color: currentcolor; }
+		#shorthand { border: 1px currentcolor; }
+		#nested { border: var(--edge); }
+		#variable { color: var(--accent); background-color: currentcolor; border: 1px currentcolor; }
+	</style>
+</head>
+<body>
+	<div id="property"/>
+	<div id="shorthand"/>
+	<div id="nested"/>
+	<div id="variable"/>
+</body>
+</rml>
+)";
+
+class ElementChangeRecorder : public Element {
+public:
+	using Element::Element;
+	PropertyIdSet changes;
+
+protected:
+	void OnPropertyChange(const PropertyIdSet& changed_properties) override
+	{
+		Element::OnPropertyChange(changed_properties);
+		changes |= changed_properties;
+	}
+};
+
+TEST_CASE("customproperties.currentcolor")
+{
+	Context* context = TestsShell::GetContext();
+	REQUIRE(context);
+	ElementInstancerGeneric<ElementChangeRecorder> instancer;
+	Factory::RegisterElementInstancer("div", &instancer);
+
+	ElementDocument* document = context->LoadDocumentFromMemory(document_current_color_rml);
+	REQUIRE(document);
+	document->Show();
+	context->Update();
+
+	const auto BorderColor = [&](const String& id) {
+		return ToString(document->GetElementById(id)->GetComputedValues().border_top_color());
+	};
+	const auto BackgroundColor = [&](const String& id) { return ToString(document->GetElementById(id)->GetComputedValues().background_color()); };
+	const auto TakeChanges = [&](const String& id) {
+		return std::exchange(static_cast<ElementChangeRecorder*>(document->GetElementById(id))->changes, PropertyIdSet());
+	};
+
+	CHECK(BorderColor("property") == "#010101");
+	CHECK(BorderColor("shorthand") == "#010101");
+	CHECK(BorderColor("nested") == "#010101");
+	CHECK(BorderColor("variable") == "#020202");
+	CHECK(BackgroundColor("variable") == "#020202");
+	for (const char* id : {"property", "shorthand", "nested", "variable"})
+		TakeChanges(id);
+
+	document->SetProperty("color", "#030303");
+	context->Update();
+	CHECK(BorderColor("property") == "#030303");
+	CHECK(BorderColor("shorthand") == "#030303");
+	CHECK(BorderColor("nested") == "#030303");
+	CHECK(BorderColor("variable") == "#020202");
+	for (const char* id : {"property", "shorthand", "nested"})
+	{
+		CAPTURE(id);
+		CHECK(TakeChanges(id).Contains(PropertyId::BorderTopColor));
+	}
+
+	document->SetProperty("--accent", "#040404");
+	context->Update();
+	CHECK(BorderColor("property") == "#030303");
+	CHECK(BorderColor("variable") == "#040404");
+	CHECK(BackgroundColor("variable") == "#040404");
+	const PropertyIdSet changes = TakeChanges("variable");
+	CHECK(changes.Contains(PropertyId::BackgroundColor));
+	CHECK(changes.Contains(PropertyId::BorderTopColor));
+	CHECK(!TakeChanges("property").Contains(PropertyId::BorderTopColor));
 
 	document->Close();
 	TestsShell::ShutdownShell();

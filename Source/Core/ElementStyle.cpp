@@ -22,6 +22,7 @@
 #include "MotionLonghands.h"
 #include "PropertiesIterator.h"
 #include "PropertyShorthandDefinition.h"
+#include "ValueList.h"
 #include <algorithm>
 #include <optional>
 
@@ -32,6 +33,9 @@ struct ElementStyleData {
 	Property returned_property_storage;
 };
 static ControlledLifetimeResource<ElementStyleData> element_style_data;
+
+// Takes the place of a variable name in the dependencies of properties using the 'currentcolor' keyword.
+static const char* const CurrentColorDependency = "currentcolor";
 
 static PseudoClassState operator|(PseudoClassState lhs, PseudoClassState rhs)
 {
@@ -205,12 +209,6 @@ ElementStyle::SubstitutionResult ElementStyle::SubstituteVariableOnce(const Prop
 		return SubstitutionResult::Substituted;
 	};
 
-	if (var_name == PropertySpecification::CurrentColorVariable)
-	{
-		const Property* color = sources.element->GetProperty(PropertyId::Color);
-		return SubstituteResult(ToString(color ? color->Get<Colourb>() : Colourb()));
-	}
-
 	const auto [custom_property, property_element] = GetSpecifiedCustomProperty(sources, var_name);
 	const bool valid_property = (custom_property && property_element);
 	if (!valid_property && has_fallback)
@@ -282,6 +280,27 @@ bool ElementStyle::SubstituteVariables(const PropertySources& sources, String va
 	return true;
 }
 
+bool ElementStyle::SubstituteVariablesAndColor(const PropertySources& sources, const String& value, Element* color_element,
+	SmallUnorderedSet<String>& variable_dependencies, String& result)
+{
+	SmallUnorderedSet<String> cycle_chain;
+	result = value;
+	if (!ContainsCurrentColor(value) || value.find("var(") != String::npos)
+	{
+		if (!SubstituteVariables(sources, value, variable_dependencies, cycle_chain, result))
+			return false;
+	}
+
+	// The variables may also refer to the current color. It is always that of the element using them, not of the element declaring them.
+	if (ContainsCurrentColor(result))
+	{
+		const Property* color = (color_element ? color_element->GetProperty(PropertyId::Color) : nullptr);
+		ReplaceCurrentColor(result, ToString(color ? color->Get<Colourb>() : Colourb()));
+		variable_dependencies.insert(CurrentColorDependency);
+	}
+	return true;
+}
+
 const Property* ElementStyle::ResolveVariables(const PropertySources& sources, const PropertyDictionary& substituted_shorthands, PropertyId id,
 	const Property* property, SmallUnorderedSet<String>& variable_dependencies, Property& property_storage)
 {
@@ -317,8 +336,8 @@ const Property* ElementStyle::ResolveVariables(const PropertySources& sources, c
 	}
 
 	String substitution_result;
-	SmallUnorderedSet<String> cycle_chain;
-	if (!SubstituteVariables(sources, property->Get<String>(), variable_dependencies, cycle_chain, substitution_result))
+	Element* color_element = (id == PropertyId::Color ? sources.element->GetParentNode() : sources.element);
+	if (!SubstituteVariablesAndColor(sources, property->Get<String>(), color_element, variable_dependencies, substitution_result))
 		return nullptr;
 
 	const PropertyDefinition* property_definition = StyleSheetSpecification::GetProperty(id);
@@ -360,7 +379,6 @@ void ElementStyle::ExpandVarShorthands(PropertyDictionary& out_substituted_short
 {
 	out_substituted_shorthands.Clear();
 	SmallUnorderedSet<String> variable_dependencies;
-	SmallUnorderedSet<String> cycle_chain;
 
 	for (const PropertyDictionary* properties : {sources.definition ? &sources.definition->GetProperties() : nullptr, &sources.inline_properties})
 	{
@@ -371,10 +389,9 @@ void ElementStyle::ExpandVarShorthands(PropertyDictionary& out_substituted_short
 		{
 			RMLUI_ASSERT(property.unit == Unit::VAR_EXPRESSION);
 			variable_dependencies.clear();
-			cycle_chain.clear();
 
 			String substitution_result;
-			if (!SubstituteVariables(sources, property.Get<String>(), variable_dependencies, cycle_chain, substitution_result))
+			if (!SubstituteVariablesAndColor(sources, property.Get<String>(), sources.element, variable_dependencies, substitution_result))
 				continue;
 
 			if (!StyleSheetSpecification::GetPropertySpecification().ParseShorthandDeclaration(out_substituted_shorthands, shorthand_id,
@@ -384,7 +401,7 @@ void ElementStyle::ExpandVarShorthands(PropertyDictionary& out_substituted_short
 			if (dirty_properties.has_value())
 			{
 				const bool dirty_variables_used = std::any_of(variable_dependencies.begin(), variable_dependencies.end(),
-					[&](const String& variable_name) { return dirty_properties->variables.count(variable_name) != 0; });
+					[&](const String& variable_name) { return dirty_properties->IsVariableDirty(variable_name); });
 
 				// Dirty all properties of the current shorthand either if: (1) it uses a dirtied variable, or (2) the shorthand itself is dirty.
 				if (dirty_variables_used || dirty_properties->var_shorthands.count(shorthand_id) != 0)
@@ -913,12 +930,21 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 
 	RMLUI_ZoneScopedC(0xFF7F50);
 
-	if (dirty_properties.Contains(PropertyId::Color))
-		dirty_variables.insert(PropertySpecification::CurrentColorVariable);
+	SmallUnorderedSet<String> variable_dependencies;
+	Property property_storage;
+
+	// Other properties may refer to the color of this element, so check first if it changes due to any variables.
+	const bool may_dirty_color = (!dirty_variables.empty() && !dirty_properties.Contains(PropertyId::Color));
+	const Property* local_color = (may_dirty_color ? GetLocalProperty(PropertyId::Color) : nullptr);
+	if (local_color && local_color->unit == Unit::VAR_EXPRESSION)
+	{
+		ResolveVariables(PropertyId::Color, local_color, variable_dependencies, property_storage);
+		DirtyIfAnyVariableDirty(PropertyId::Color, variable_dependencies);
+	}
 
 	// We're a bit conservative here and recompute shorthand substitutions also if any variables have been dirtied at
 	// all. @performance We could be more strict and only recompute shorthands if any variables they *use* have been dirtied.
-	if (!dirty_variables.empty() || !dirty_var_shorthands.empty())
+	if (!dirty_variables.empty() || !dirty_var_shorthands.empty() || (dirty_properties.Contains(PropertyId::Color) && HasVarShorthands()))
 	{
 		ExpandVarShorthands(expanded_shorthands, GetPropertySources(), GetDirtyPropertiesRef());
 	}
@@ -929,7 +955,6 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 	//   3. Assign any local properties (from inline style or stylesheet)
 	//   4. Dirty properties in children that are inherited
 
-	Property property_storage;
 	const float font_size_before = values.font_size();
 	const Style::LineHeight line_height_before = values.line_height();
 
@@ -948,7 +973,6 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 	else if (!values_are_default_initialized)
 		values.CopyInherited(DefaultComputedValues());
 
-	SmallUnorderedSet<String> variable_dependencies;
 	bool dirty_em_properties = false;
 
 	// Always do font-size first if dirty, because of em-relative values
@@ -1033,11 +1057,7 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 		if (!property)
 			continue;
 
-		for (const String& variable_name : variable_dependencies)
-		{
-			if (dirty_variables.count(variable_name) != 0)
-				dirty_properties.Insert(id);
-		}
+		DirtyIfAnyVariableDirty(id, variable_dependencies);
 
 		if (dirty_em_properties && Any(property->unit & (Unit::EM | Unit::CALCULATION)))
 			dirty_properties.Insert(id);
@@ -1103,6 +1123,23 @@ ElementStyle::PropertySources ElementStyle::GetPropertySources() const
 ElementStyle::DirtyPropertiesRef ElementStyle::GetDirtyPropertiesRef()
 {
 	return {dirty_properties, dirty_variables, dirty_var_shorthands};
+}
+
+bool ElementStyle::DirtyPropertiesRef::IsVariableDirty(const String& name) const
+{
+	return name == CurrentColorDependency ? properties.Contains(PropertyId::Color) : variables.count(name) != 0;
+}
+
+void ElementStyle::DirtyIfAnyVariableDirty(PropertyId id, const SmallUnorderedSet<String>& variable_dependencies)
+{
+	const DirtyPropertiesRef dirty = GetDirtyPropertiesRef();
+	if (std::any_of(variable_dependencies.begin(), variable_dependencies.end(), [&](const String& name) { return dirty.IsVariableDirty(name); }))
+		dirty_properties.Insert(id);
+}
+
+bool ElementStyle::HasVarShorthands() const
+{
+	return !inline_properties.GetVarShorthands().empty() || (definition && !definition->GetProperties().GetVarShorthands().empty());
 }
 
 void ElementStyle::DirtyProperties(const PropertyIdSet& properties)
