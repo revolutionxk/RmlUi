@@ -24,6 +24,7 @@ struct ElementMeta {
 	ElementEffects effects;
 	ElementScroll scroll;
 	Style::ComputedValues computed_values;
+	AnimationList started_animations;
 };
 
 struct ElementMetaPool {

@@ -2761,8 +2761,14 @@ void Element::HandleAnimationProperty()
 		bool element_has_animations = ((animation_list && !animation_list->empty()) || !animations.empty());
 		const StyleSheet* stylesheet = nullptr;
 
+		const AnimationList wanted_animations = animation_list ? *animation_list : AnimationList{};
+		if (wanted_animations == meta->started_animations)
+			return;
+
 		if (element_has_animations)
 			stylesheet = GetStyleSheet();
+		if (stylesheet || !element_has_animations)
+			meta->started_animations = wanted_animations;
 
 		if (stylesheet)
 		{
