@@ -1878,7 +1878,7 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::BorderBottomLeftRadius)     //
 	);
 	const bool filter_or_mask_changed = (changed_properties.Contains(PropertyId::Filter) || changed_properties.Contains(PropertyId::BackdropFilter) ||
-		changed_properties.Contains(PropertyId::MaskImage));
+		changed_properties.Contains(PropertyId::MaskImage) || changed_properties.Contains(PropertyId::MixBlendMode));
 	const bool perspective_changed = changed_properties.Contains(PropertyId::Perspective) ||
 		changed_properties.Contains(PropertyId::PerspectiveOriginX) || changed_properties.Contains(PropertyId::PerspectiveOriginY);
 	const bool transform_changed = changed_properties.Contains(PropertyId::Transform) || changed_properties.Contains(PropertyId::TransformOriginX) ||
@@ -1892,7 +1892,7 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		const float new_z_index = (z_index_property.type == Style::ZIndex::Auto ? 0.f : z_index_property.value);
 		const bool enable_local_stacking_context = (z_index_property.type != Style::ZIndex::Auto || local_stacking_context_forced ||
 			meta->computed_values.has_filter() || meta->computed_values.has_backdrop_filter() || meta->computed_values.has_mask_image() ||
-			meta->computed_values.has_local_transform() || meta->computed_values.has_local_perspective());
+			meta->computed_values.has_local_transform() || meta->computed_values.has_local_perspective() || GetLocalProperty(PropertyId::MixBlendMode));
 
 		if (z_index != new_z_index || local_stacking_context != enable_local_stacking_context)
 		{

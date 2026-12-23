@@ -91,9 +91,9 @@ void ElementEffects::InstanceEffects()
 		}
 	}
 
-	if (computed.has_filter() || computed.has_backdrop_filter())
+	if (computed.has_filter() || computed.has_backdrop_filter() || element->GetLocalProperty(PropertyId::MixBlendMode))
 	{
-		for (const auto id : {PropertyId::Filter, PropertyId::BackdropFilter})
+		for (const auto id : {PropertyId::Filter, PropertyId::MixBlendMode, PropertyId::BackdropFilter})
 		{
 			const Property* property = element->GetStyle()->GetLocalPropertyWithResolvedVariables(id);
 			if (!property || property->unit != Unit::FILTER)
@@ -103,8 +103,8 @@ void ElementEffects::InstanceEffects()
 			if (!filters_ptr)
 				continue;
 
-			FilterEntryList& list = (id == PropertyId::Filter ? filters : backdrop_filters);
-			list.reserve(filters_ptr->list.size());
+			FilterEntryList& list = (id == PropertyId::BackdropFilter ? backdrop_filters : filters);
+			list.reserve(list.size() + filters_ptr->list.size());
 
 			for (const FilterDeclaration& declaration : filters_ptr->list)
 			{
