@@ -94,12 +94,52 @@ void LayoutDetails::BuildBox(Box& box, Vector2f containing_block, Element* eleme
 
 		if (replaced_element)
 			content_area = CalculateSizeForReplacedElement(content_area, min_size, max_size, intrinsic_size, intrinsic_ratio);
+		else
+			content_area = ApplyAspectRatio(content_area, box, element);
 	}
 
 	box.SetContent(content_area);
 
 	// Evaluate the margins, and width and height if they are auto.
 	BuildBoxSizeAndMargins(box, min_size, max_size, containing_block, element, box_context, replaced_element);
+	if (!replaced_element && box_context != BuildBoxMode::Inline)
+	{
+		const Vector2f content_size = ApplyAspectRatio(box.GetSize(), box, element);
+		if (content_size != box.GetSize())
+			box.SetContent({content_size.x, content_size.y < 0.f ? content_size.y : Math::Clamp(content_size.y, min_size.y, max_size.y)});
+	}
+}
+
+Vector2f LayoutDetails::ApplyAspectRatio(Vector2f content_size, const Box& box, Element* element)
+{
+	if ((content_size.x < 0.f) == (content_size.y < 0.f) || !element->GetLocalProperty(PropertyId::AspectRatio))
+		return content_size;
+
+	const Property* property = element->GetProperty(PropertyId::AspectRatio);
+	float ratio = 0.f;
+	if (property->unit == Unit::RATIO)
+	{
+		const Vector2f sides = property->Get<Vector2f>();
+		ratio = (sides.y > 0.f ? sides.x / sides.y : 0.f);
+	}
+	else if (property->unit == Unit::NUMBER)
+	{
+		ratio = property->Get<float>();
+	}
+	if (ratio <= 0.f)
+		return content_size;
+
+	Vector2f frame;
+	if (element->GetComputedValues().box_sizing() == Style::BoxSizing::BorderBox)
+	{
+		frame.x = box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Border, BoxArea::Padding);
+		frame.y = box.GetSizeAcross(BoxDirection::Vertical, BoxArea::Border, BoxArea::Padding);
+	}
+	if (content_size.y < 0.f)
+		content_size.y = Math::Max((content_size.x + frame.x) / ratio - frame.y, 0.f);
+	else
+		content_size.x = Math::Max((content_size.y + frame.y) * ratio - frame.x, 0.f);
+	return content_size;
 }
 
 void LayoutDetails::GetMinMaxWidth(float& min_width, float& max_width, const ComputedValues& computed, const Box& box, float containing_block_width)

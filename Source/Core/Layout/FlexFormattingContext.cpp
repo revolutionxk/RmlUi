@@ -678,7 +678,13 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
 			if (CanSkipHypotheticalCrossSize(item))
 				continue;
 
-			const Vector2f content_size = item.box.GetSize();
+			Vector2f content_size = item.box.GetSize();
+			if (item.cross.auto_size && item.element->GetLocalProperty(PropertyId::AspectRatio))
+			{
+				const float main_size = GetInnerUsedMainSize(item);
+				content_size = LayoutDetails::ApplyAspectRatio(main_axis_horizontal ? Vector2f(main_size, -1.f) : Vector2f(-1.f, main_size),
+					item.box, item.element);
+			}
 
 			if (main_axis_horizontal)
 			{
