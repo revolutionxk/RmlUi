@@ -16,6 +16,7 @@ add_executable(${TARGET_NAME}
 	ElementFormControlInput.cpp
 	ElementFormControlSelect.cpp
 	ElementImage.cpp
+	ElementPresence.cpp
 	ElementStyle.cpp
 	EventListener.cpp
 	Filter.cpp

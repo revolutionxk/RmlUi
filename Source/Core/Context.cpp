@@ -12,6 +12,7 @@
 #include "../../Include/RmlUi/Core/StreamMemory.h"
 #include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "DataModel.h"
+#include "ElementPresence.h"
 #include "EventDispatcher.h"
 #include "GeneratedContent.h"
 #include "PluginRegistry.h"
@@ -203,7 +204,9 @@ bool Context::Update()
 	root->dirty_definition = false;
 	root->dirty_child_definitions = false;
 
+	ElementPresence::BeforeUpdate(this);
 	root->Update(density_independent_pixel_ratio, Vector2f(dimensions));
+	ElementPresence::AfterUpdate(this);
 
 	for (int i = 0; i < root->GetNumChildren(); ++i)
 	{

@@ -25,6 +25,7 @@
 #include "ElementDefinition.h"
 #include "ElementEffects.h"
 #include "ElementMeta.h"
+#include "ElementPresence.h"
 #include "ElementStyle.h"
 #include "EventDispatcher.h"
 #include "EventSpecification.h"
@@ -103,6 +104,7 @@ Element::~Element()
 	RMLUI_ASSERT(parent == nullptr);
 
 	PluginRegistry::NotifyElementDestroy(this);
+	ElementPresence::OnElementDestroy(this);
 
 	// A simplified version of RemoveChild() for destruction.
 	for (ElementPtr& child : children)
@@ -2985,6 +2987,11 @@ void Element::HandleAnimationProperty()
 			}
 		}
 	}
+}
+
+void Element::RemoveWithOutro()
+{
+	ElementPresence::Remove(this);
 }
 
 bool Element::IsAnimating() const

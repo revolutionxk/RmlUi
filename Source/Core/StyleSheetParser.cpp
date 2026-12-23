@@ -12,6 +12,7 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "ComputeProperty.h"
 #include "ControlledLifetimeResource.h"
+#include "ElementPresence.h"
 #include "GeneratedContent.h"
 #include "StyleSheetFactory.h"
 #include "StyleSheetNode.h"
@@ -1202,7 +1203,10 @@ StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const S
 					if (node_selector.type != StructuralSelectorType::Invalid)
 						selector.structural_selectors.push_back(node_selector);
 					else
-						selector.pseudo_class_names.push_back(std::move(pseudo_class_name));
+					{
+						ElementPresence::EnablePseudoClass(pseudo_class_name);
+						selector.pseudo_class_names.push_back(pseudo_class_name == "focus-within" ? "focus" : std::move(pseudo_class_name));
+					}
 				}
 				break;
 				case '[':

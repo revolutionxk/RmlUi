@@ -81,6 +81,8 @@ add_library(rmlui_core
 	ElementInstancer.cpp
 	ElementMeta.cpp
 	ElementMeta.h
+	ElementPresence.cpp
+	ElementPresence.h
 	ElementScroll.cpp
 	ElementStyle.cpp
 	ElementStyle.h

@@ -31,6 +31,7 @@
 #include "DecoratorTiledImage.h"
 #include "DecoratorTiledVertical.h"
 #include "ElementHandle.h"
+#include "ElementPresence.h"
 #include "Elements/ElementImage.h"
 #include "Elements/ElementLabel.h"
 #include "Elements/ElementTextSelection.h"
@@ -326,6 +327,7 @@ ElementPtr Factory::InstanceElement(Element* parent, const String& instancer_nam
 			element->SetAttributes(attributes);
 
 			PluginRegistry::NotifyElementCreate(element.get());
+			ElementPresence::OnElementCreate(element.get());
 			return element;
 		}
 	}

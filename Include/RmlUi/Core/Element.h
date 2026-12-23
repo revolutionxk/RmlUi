@@ -250,6 +250,10 @@ public:
 	bool AddAnimationKey(const String& property_name, const Property& target_value, float duration, Tween tween = Tween{});
 	bool AddAnimationKey(PropertyId id, const Property& target_value, float duration, Tween tween = Tween{});
 
+	/// Removes this element from its parent. When there is any style for the ':outro' pseudo-class, the element first gets that pseudo-class set, and
+	/// stays around until its transitions and animations are done.
+	void RemoveWithOutro();
+
 	/// Returns true while an animation or a transition runs on this element.
 	bool IsAnimating() const;
 
