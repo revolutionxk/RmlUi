@@ -1,3 +1,4 @@
+* [Star branch](#star-branch)
 * [RmlUi 6.3](#rmlui-63)
 * [RmlUi 6.2](#rmlui-62)
 * [RmlUi 6.1](#rmlui-61)
@@ -14,6 +15,43 @@
 * [RmlUi 3.1](#rmlui-31)
 * [RmlUi 3.0](#rmlui-30)
 * [RmlUi 2.0](#rmlui-20)
+
+## Star branch
+
+Changes on top of RmlUi 6.3, used by the Star engine. Existing RCSS keeps working as before.
+
+### Style sheets
+
+- SCSS is supported in all style sheets, including nested rules, variables, expressions, control flow, mixins, functions, placeholders, modules, and the built-in functions.
+- Standard CSS shorthands and keywords are accepted, such as `background: url(image.png) center / cover no-repeat`, `border: 2px dashed red`, `margin-inline`, and `ease-out`.
+- `!important`, `inherit`, `initial`, `unset`, `revert`, and `currentColor`.
+- `calc()`, `min()`, `max()`, and `clamp()`.
+- New selectors: `:is()`, `:where()`, `:has()`, `:root`, `:enabled`, `:focus-within`, `::before`, and `::after`.
+- `:intro` is set during the first update of an element, and `:outro` on elements removed by `Element::RemoveWithOutro()` until their transitions are done.
+- All named colors, `hwb()`, and `color-mix()`. Alpha values up to 1 are now considered as fractions in `rgba()`.
+
+### Layout
+
+- `display: grid`, `display: inline-grid`, and `display: contents`.
+- Text placed directly inside of flex and grid containers is laid out as an item of the container.
+- `order`, `aspect-ratio`, `object-fit`, and `object-position`.
+
+### Visuals
+
+- `background-image` with multiple layers, each with its own size, position, repeat, origin, clip, and blend mode. The background can be clipped to the text.
+- `border-image`, `border-style`, and percentages in `border-radius`.
+- `box-shadow` and `outline` are rendered by the shader named `box-shadow` if the render interface compiles it, otherwise shadows use a texture as before.
+- `mix-blend-mode`, `mask-mode`, and the `tint()` filter. These compile the filters named `mix-blend`, `luminance-to-alpha`, and `tint`.
+- `clip-path`, which also applies to mouse events.
+- `text-shadow`, `text-stroke`, `word-spacing`, `font-variant-numeric`, and the color, style, thickness, and offset of text decorations.
+- `translate`, `rotate`, and `scale`.
+- `scrollbar-width` and `scrollbar-color`.
+
+### Animations
+
+- `cubic-bezier()`, `steps()`, `forwards`, `reverse`, and all longhand properties of `transition` and `animation`.
+- Box shadows, background positions and sizes, and clip paths can be animated.
+- `sound-in` and `sound-out` call `SystemInterface::PlaySound()`.
 
 ## RmlUi 6.3
 
