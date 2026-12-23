@@ -127,6 +127,10 @@ void ElementImage::OnPropertyChange(const PropertyIdSet& changed_properties)
 
 	if (changed_properties.Contains(PropertyId::ImageColor) || changed_properties.Contains(PropertyId::Opacity))
 		geometry_dirty = true;
+	if (changed_properties.Contains(PropertyId::ObjectFit))
+		geometry_dirty = true;
+	if (changed_properties.Contains(PropertyId::ImageRendering))
+		texture_dirty = true;
 }
 
 void ElementImage::OnChildAdd(Element* child)
@@ -181,12 +185,42 @@ void ElementImage::GenerateGeometry()
 	const ColourbPremultiplied quad_colour = computed.image_color().ToPremultiplied(computed.opacity());
 	const RenderBox render_box = GetRenderBox(BoxArea::Content);
 
-	MeshUtilities::GenerateQuad(mesh, render_box.GetFillOffset(), render_box.GetFillSize(), quad_colour, texcoords[0], texcoords[1]);
+	Vector2f position = render_box.GetFillOffset();
+	Vector2f size = render_box.GetFillSize();
+	FitObject(position, size, texcoords);
+	MeshUtilities::GenerateQuad(mesh, position, size, quad_colour, texcoords[0], texcoords[1]);
 
 	if (RenderManager* render_manager = GetRenderManager())
 		geometry = render_manager->MakeGeometry(std::move(mesh));
 
 	geometry_dirty = false;
+}
+
+void ElementImage::FitObject(Vector2f& position, Vector2f& size, Vector2f (&texcoords)[2])
+{
+	enum class ObjectFit { Fill, Contain, Cover, None, ScaleDown };
+	const ObjectFit fit = (GetLocalProperty(PropertyId::ObjectFit) ? (ObjectFit)GetProperty(PropertyId::ObjectFit)->Get<int>() : ObjectFit::Fill);
+	const Vector2f natural = (texcoords[1] - texcoords[0]) * Vector2f(texture.GetDimensions()) * dimensions_scale;
+	if (fit == ObjectFit::Fill || natural.x <= 0.f || natural.y <= 0.f || size.x <= 0.f || size.y <= 0.f)
+		return;
+
+	const Vector2f ratio = size / natural;
+	float scale = 1.f;
+	switch (fit)
+	{
+	case ObjectFit::Contain: scale = Math::Min(ratio.x, ratio.y); break;
+	case ObjectFit::Cover: scale = Math::Max(ratio.x, ratio.y); break;
+	case ObjectFit::ScaleDown: scale = Math::Min(Math::Min(ratio.x, ratio.y), 1.f); break;
+	default: break;
+	}
+
+	const Vector2f scaled = natural * scale;
+	const Vector2f shown = Math::Min(scaled, size);
+	const Vector2f hidden = (scaled - shown) * 0.5f / scaled * (texcoords[1] - texcoords[0]);
+	texcoords[0] += hidden;
+	texcoords[1] -= hidden;
+	position += (size - shown) * 0.5f;
+	size = shown;
 }
 
 bool ElementImage::LoadTexture()
@@ -251,7 +285,9 @@ bool ElementImage::LoadTexture()
 		if (ElementDocument* document = GetOwnerDocument())
 			source_url.SetURL(document->GetSourceURL());
 
-		texture = render_manager->LoadTexture(source_name, source_url.GetPath());
+		const Property* rendering = GetProperty(PropertyId::ImageRendering);
+		const bool is_pixelated = (rendering && rendering->unit == Unit::KEYWORD && rendering->Get<int>() == 1);
+		texture = render_manager->LoadTexture(is_pixelated ? source_name + ".pixelated" : source_name, source_url.GetPath());
 
 		dimensions_scale = dp_ratio;
 	}

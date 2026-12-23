@@ -71,6 +71,8 @@ protected:
 	void OnChildAdd(Element* child) override;
 
 private:
+	// Places the image inside of the content area, as told by the object-fit property.
+	void FitObject(Vector2f& position, Vector2f& size, Vector2f (&texcoords)[2]);
 	// Generates the element's geometry.
 	void GenerateGeometry();
 	// Loads the element's texture, as specified by the 'src' attribute.

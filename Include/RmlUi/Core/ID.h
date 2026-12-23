@@ -146,6 +146,8 @@ enum class PropertyId : uint8_t {
 	OutlineOffset,
 	Order,
 	AspectRatio,
+	ObjectFit,
+	ImageRendering,
 	AnimationName,
 	AnimationDuration,
 	AnimationDelay,
