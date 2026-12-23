@@ -990,3 +990,62 @@ TEST_CASE("animation.transform_interpolation")
 
 	TestsShell::ShutdownShell();
 }
+
+static const String document_property_animation_rml = R"(
+<rml>
+<head>
+	<style>
+		body { left: 0; top: 0; width: 100px; height: 100px; }
+		div { display: block; width: 100px; height: 100px; animation: test 0.1s linear %s; }
+		@keyframes test { from { %s: %s; } to { %s: %s; } }
+	</style>
+</head>
+<body><div/></body>
+</rml>
+)";
+
+TEST_CASE("animation.values_stored_as_text")
+{
+	struct Test {
+		String direction;
+		String property;
+		String from;
+		String to;
+		String expected_25p; // expected interpolated value at 25% progression
+	};
+
+	const Vector<Test> tests = {
+		{"normal", "background-position", "0px 50%", "100px 10%", "25px 40%"},
+		{"reverse", "background-position", "0px 50%", "100px 10%", "75px 20%"},
+		{"alternate-reverse infinite", "background-position", "0px 50%", "100px 10%", "75px 20%"},
+		{"normal", "background-size", "0 0", "20px 40px", "5px 10px"},
+		{"normal", "clip-path", "circle(20px at 0px 0px)", "circle(60px at 100px 20px)", "circle(30px at 25px 5px)"},
+		{"normal", "clip-path", "circle(20px)", "inset(10px)", "circle(20px)"},
+		{"normal", "grid-template-columns", "1fr 3fr", "3fr 1fr", "1.5fr 2.5fr"},
+		{"normal", "background-image", "linear-gradient(0deg, #000000, #ffffff)", "linear-gradient(0deg, #ffffff, #ffffff)",
+			"linear-gradient(0deg unspecified unspecified unspecified #7f7f7f, #ffffff)"},
+	};
+
+	TestsSystemInterface* system_interface = TestsShell::GetTestsSystemInterface();
+	Context* context = TestsShell::GetContext();
+	REQUIRE(context);
+
+	for (const Test& test : tests)
+	{
+		CAPTURE(test.property);
+		CAPTURE(test.direction);
+		CAPTURE(test.to);
+		system_interface->SetManualTime(0.0);
+		const char* property = test.property.c_str();
+		ElementDocument* document = context->LoadDocumentFromMemory(CreateString(document_property_animation_rml.c_str(), test.direction.c_str(),
+			property, test.from.c_str(), property, test.to.c_str()));
+		REQUIRE(document);
+		document->Show();
+		system_interface->SetManualTime(0.025);
+		context->Update();
+		CHECK(document->GetChild(0)->GetProperty<String>(test.property) == test.expected_25p);
+		document->Close();
+	}
+
+	TestsShell::ShutdownShell();
+}
