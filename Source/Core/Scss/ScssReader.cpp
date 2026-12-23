@@ -1,13 +1,48 @@
 #include "ScssReader.h"
 #include "../../../Include/RmlUi/Core/StringUtilities.h"
+#include <algorithm>
 
 namespace Rml::Scss {
+
+// Returns true for any characters that may end a statement or a block, or change how the following characters are read.
+static bool IsSpecial(char character)
+{
+	switch (character)
+	{
+	case '/':
+	case '\\':
+	case '"':
+	case '\'':
+	case '(':
+	case ')':
+	case '[':
+	case ']':
+	case '{':
+	case '}':
+	case ';': return true;
+	default: return false;
+	}
+}
 
 void Reader::Advance()
 {
 	if (text.source[index] == '\n')
 		line++;
 	index++;
+}
+
+void Reader::AdvanceTo(size_t end)
+{
+	line += (int)std::count(text.source.begin() + index, text.source.begin() + end, '\n');
+	index = end;
+}
+
+void Reader::ReadPlainText(String& destination)
+{
+	const auto it_begin = text.source.begin() + index;
+	const auto it_end = std::find_if(it_begin, text.source.end(), IsSpecial);
+	destination.append(it_begin, it_end);
+	AdvanceTo(size_t(it_end - text.source.begin()));
 }
 
 bool Reader::SkipComment()
@@ -24,8 +59,7 @@ bool Reader::SkipComment()
 
 	size_t end = (is_line_comment ? source.find('\n', index) : source.find("*/", index + 2));
 	end = (end == String::npos ? source.size() : is_line_comment ? end : end + 2);
-	while (index < end)
-		Advance();
+	AdvanceTo(end);
 	return true;
 }
 
@@ -49,6 +83,12 @@ Statement Reader::ReadStatement()
 				continue;
 			}
 			statement.line = line;
+		}
+
+		if (quote == '\0' && !IsSpecial(character))
+		{
+			ReadPlainText(statement.head);
+			continue;
 		}
 
 		if (quote != '\0' || character == '\\')
@@ -99,6 +139,12 @@ SourceText Reader::ReadBlock()
 		}
 
 		const char character = text.source[index];
+		if (quote == '\0' && !IsSpecial(character))
+		{
+			ReadPlainText(block.source);
+			continue;
+		}
+
 		if (quote != '\0' || character == '\\')
 		{
 			if (character == '\\' && index + 1 < text.source.size())

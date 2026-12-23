@@ -50,6 +50,8 @@ public:
 	/// subobjects around.
 	const Sprite* GetSprite(const String& name) const;
 
+	/// Returns true if there are any '::before' or '::after' selectors in the style sheet.
+	bool HasGeneratedContent() const { return has_generated_content; }
 	/// Returns true if the given element should generate content for the '::before' or '::after' selector.
 	bool GeneratesContent(const Element* element, const String& generated_tag) const;
 
@@ -84,6 +86,7 @@ private:
 
 	// Map of all styled nodes, that is, they have one or more properties.
 	StyleSheetIndex styled_node_index;
+	bool has_generated_content = false;
 
 	// Index of node sets to element definitions.
 	using ElementDefinitionCache = UnorderedMap<StyleSheetIndex::NodeList, SharedPtr<const ElementDefinition>>;

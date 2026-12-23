@@ -68,6 +68,9 @@ void StyleSheet::BuildNodeIndex()
 	RMLUI_ZoneScoped;
 	styled_node_index = {};
 	root->BuildIndex(styled_node_index);
+
+	const auto IsStyled = [this](const String& tag) { return styled_node_index.tags.count(Hash<String>()(tag)) != 0; };
+	has_generated_content = IsStyled(GeneratedContent::Before) || IsStyled(GeneratedContent::After);
 }
 
 const NamedDecorator* StyleSheet::GetNamedDecorator(const String& name) const

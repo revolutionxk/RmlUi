@@ -2626,6 +2626,9 @@ void Element::UpdateGeneratedElements()
 		return;
 
 	const StyleSheet* style_sheet = GetStyleSheet();
+	if (num_non_dom_children == 0 && !(style_sheet && style_sheet->HasGeneratedContent()))
+		return;
+
 	for (const String generated_tag : {GeneratedContent::Before, GeneratedContent::After})
 	{
 		Element* generated = GeneratedContent::Find(this, generated_tag);

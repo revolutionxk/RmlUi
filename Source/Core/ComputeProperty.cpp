@@ -273,15 +273,8 @@ float ComputeBorderRadius(const Property* property, float font_size, float docum
 TextShapingContext ComputeTextShapingContext(Element* element)
 {
 	const ComputedValues& computed = element->GetComputedValues();
-	TextShapingContext context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
-
-	const Property* word_spacing = element->GetProperty(PropertyId::WordSpacing);
-	if (word_spacing && word_spacing->unit != Unit::KEYWORD)
-		context.word_spacing = element->ResolveLength(word_spacing->GetNumericValue());
-
-	const Property* numeric = element->GetProperty(PropertyId::FontVariantNumeric);
-	context.tabular_numbers = (numeric && numeric->unit == Unit::KEYWORD && numeric->Get<int>() != 0);
-	return context;
+	return {computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing(), computed.word_spacing(),
+		computed.tabular_numbers()};
 }
 
 } // namespace Rml

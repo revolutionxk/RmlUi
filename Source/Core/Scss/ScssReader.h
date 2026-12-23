@@ -32,7 +32,9 @@ public:
 
 private:
 	bool SkipComment();
+	void ReadPlainText(String& destination);
 	void Advance();
+	void AdvanceTo(size_t end);
 
 	const SourceText& text;
 	size_t index = 0;

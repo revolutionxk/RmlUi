@@ -85,7 +85,8 @@ namespace Style {
 
 	struct InheritedValues {
 		InheritedValues() :
-			font_weight(FontWeight::Normal), font_kerning(FontKerning::Auto), has_letter_spacing(0), font_style(FontStyle::Normal),
+			font_weight(FontWeight::Normal), font_kerning(FontKerning::Auto), has_letter_spacing(0), has_word_spacing(0), tabular_numbers(0),
+			font_style(FontStyle::Normal),
 			has_font_effect(false), pointer_events(PointerEvents::Auto), focus(Focus::Auto), text_align(TextAlign::Left),
 			text_decoration(TextDecoration::None), text_transform(TextTransform::None), white_space(WhiteSpace::Normal),
 			word_break(WordBreak::Normal), direction(Direction::Auto), line_height_inherit_type(LineHeight::Number)
@@ -103,6 +104,8 @@ namespace Style {
 		FontWeight font_weight : 10;
 		FontKerning font_kerning : 2;
 		uint16_t has_letter_spacing : 1;
+		uint16_t has_word_spacing : 1;
+		uint16_t tabular_numbers : 1;
 
 		FontStyle font_style : 1;
 		bool has_font_effect : 1;
@@ -233,6 +236,8 @@ namespace Style {
 		FontFaceHandle font_face_handle() const { return inherited.font_face_handle; }
 		float          font_size()        const { return inherited.font_size; }
 		float          letter_spacing()   const;
+		float          word_spacing()     const;
+		bool           tabular_numbers()  const { return inherited.tabular_numbers; }
 		bool           has_font_effect()  const { return inherited.has_font_effect; }
 		FontStyle      font_style()       const { return inherited.font_style; }
 		FontWeight     font_weight()      const { return inherited.font_weight; }
@@ -337,6 +342,8 @@ namespace Style {
 		void font_face_handle  (FontFaceHandle value) { inherited.font_face_handle   = value; }
 		void font_size         (float value)          { inherited.font_size          = value; }
 		void has_letter_spacing(bool value)           { inherited.has_letter_spacing = value; }
+		void has_word_spacing  (bool value)           { inherited.has_word_spacing   = value; }
+		void tabular_numbers   (bool value)           { inherited.tabular_numbers    = value; }
 		void has_font_effect   (bool value)           { inherited.has_font_effect    = value; }
 		void font_style        (FontStyle value)      { inherited.font_style         = value; }
 		void font_weight       (FontWeight value)     { inherited.font_weight        = value; }
