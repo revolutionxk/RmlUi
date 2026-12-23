@@ -2,6 +2,7 @@
 
 #include "../../Include/RmlUi/Core/NumericValue.h"
 #include "../../Include/RmlUi/Core/StyleTypes.h"
+#include "../../Include/RmlUi/Core/TextShapingContext.h"
 
 namespace Rml {
 
@@ -42,5 +43,7 @@ const Style::ComputedValues& DefaultComputedValues();
 
 void InitializeComputeProperty();
 void ShutdownComputeProperty();
+
+TextShapingContext ComputeTextShapingContext(Element* element);
 
 } // namespace Rml

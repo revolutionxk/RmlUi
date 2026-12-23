@@ -56,6 +56,35 @@ const FontGlyphMap& FontFaceHandleDefault::GetGlyphs() const
 	return glyphs;
 }
 
+static bool UsesTabularWidth(Character character, const TextShapingContext& text_shaping_context)
+{
+	return text_shaping_context.tabular_numbers && character >= Character('0') && character <= Character('9');
+}
+
+int FontFaceHandleDefault::GetTabularWidth()
+{
+	if (tabular_width < 0)
+	{
+		tabular_width = 0;
+		for (char32_t digit = '0'; digit <= '9'; digit++)
+		{
+			Character character = Character(digit);
+			if (const FontGlyph* glyph = GetOrAppendGlyph(character))
+				tabular_width = Math::Max(tabular_width, glyph->advance);
+		}
+	}
+	return tabular_width;
+}
+
+int FontFaceHandleDefault::GetAdvance(Character character, const FontGlyph& glyph, const TextShapingContext& text_shaping_context)
+{
+	int advance = (UsesTabularWidth(character, text_shaping_context) ? GetTabularWidth() : glyph.advance);
+	advance += (int)text_shaping_context.letter_spacing;
+	if (character == Character(' '))
+		advance += (int)text_shaping_context.word_spacing;
+	return advance;
+}
+
 int FontFaceHandleDefault::GetStringWidth(StringView string, const TextShapingContext& text_shaping_context, Character prior_character)
 {
 	RMLUI_ZoneScoped;
@@ -72,12 +101,11 @@ int FontFaceHandleDefault::GetStringWidth(StringView string, const TextShapingCo
 			continue;
 
 		// Adjust the cursor for the kerning between this character and the previous one.
-		if (is_kerning_enabled)
+		if (is_kerning_enabled && !UsesTabularWidth(character, text_shaping_context))
 			width += GetKerning(prior_character, character, has_set_size);
 
 		// Adjust the cursor for this character's advance.
-		width += glyph->advance;
-		width += (int)text_shaping_context.letter_spacing;
+		width += GetAdvance(character, *glyph, text_shaping_context);
 
 		prior_character = character;
 	}
@@ -225,7 +253,7 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 				continue;
 
 			// Adjust the cursor for the kerning between this character and the previous one.
-			if (is_kerning_enabled)
+			if (is_kerning_enabled && !UsesTabularWidth(character, text_shaping_context))
 				line_width += GetKerning(prior_character, character, has_set_size);
 
 			ColourbPremultiplied glyph_color = layer_colour;
@@ -233,10 +261,11 @@ int FontFaceHandleDefault::GenerateString(RenderManager& render_manager, Texture
 			if (layer == base_layer && glyph->color_format == ColorFormat::RGBA8)
 				glyph_color = ColourbPremultiplied(layer_colour.alpha, layer_colour.alpha);
 
-			layer->GenerateGeometry(&mesh_list[geometry_index], character, Vector2f(position.x + line_width, position.y), glyph_color);
+			const int advance = GetAdvance(character, *glyph, text_shaping_context);
+			const int indent = (UsesTabularWidth(character, text_shaping_context) ? (GetTabularWidth() - glyph->advance) / 2 : 0);
+			layer->GenerateGeometry(&mesh_list[geometry_index], character, Vector2f(position.x + line_width + indent, position.y), glyph_color);
 
-			line_width += glyph->advance;
-			line_width += (int)text_shaping_context.letter_spacing;
+			line_width += advance;
 			prior_character = character;
 		}
 

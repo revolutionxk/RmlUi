@@ -1,5 +1,6 @@
 #include "ComputeProperty.h"
 #include "../../Include/RmlUi/Core/ComputedValues.h"
+#include "../../Include/RmlUi/Core/Element.h"
 #include "../../Include/RmlUi/Core/Property.h"
 #include "../../Include/RmlUi/Core/StringUtilities.h"
 #include "ControlledLifetimeResource.h"
@@ -260,6 +261,20 @@ String GetFontFaceDescription(const String& font_family, Style::FontStyle style,
 		font_attributes.resize(font_attributes.size() - 2);
 
 	return CreateString("'%s' [%s]", font_family.c_str(), font_attributes.c_str());
+}
+
+TextShapingContext ComputeTextShapingContext(Element* element)
+{
+	const ComputedValues& computed = element->GetComputedValues();
+	TextShapingContext context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
+
+	const Property* word_spacing = element->GetProperty(PropertyId::WordSpacing);
+	if (word_spacing && word_spacing->unit != Unit::KEYWORD)
+		context.word_spacing = element->ResolveLength(word_spacing->GetNumericValue());
+
+	const Property* numeric = element->GetProperty(PropertyId::FontVariantNumeric);
+	context.tabular_numbers = (numeric && numeric->unit == Unit::KEYWORD && numeric->Get<int>() != 0);
+	return context;
 }
 
 } // namespace Rml

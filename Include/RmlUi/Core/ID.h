@@ -188,6 +188,13 @@ enum class PropertyId : uint8_t {
 	NavLeft,
 
 
+	TextDecorationColor,
+	TextDecorationStyle,
+	TextDecorationThickness,
+	TextUnderlineOffset,
+	WordSpacing,
+	FontVariantNumeric,
+
 	Translate,
 	Rotate,
 	Scale,

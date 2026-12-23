@@ -71,6 +71,12 @@ private:
 	// Return the kerning for a character pair.
 	int GetKerning(Character lhs, Character rhs, bool& has_set_size) const;
 
+	// Return the width shared by all digits when using tabular numbers.
+	int GetTabularWidth();
+
+	// Return the distance from this character to the next one, including any spacing.
+	int GetAdvance(Character character, const FontGlyph& glyph, const TextShapingContext& text_shaping_context);
+
 	// Returns whether kerning is enabled based on the text-shaping context.
 	bool IsKerningEnabled(const TextShapingContext& text_shaping_context) const;
 
@@ -90,6 +96,7 @@ private:
 	bool GenerateLayer(FontFaceLayer* layer);
 
 	FontGlyphMap glyphs;
+	int tabular_width = -1;
 
 	struct EffectLayerPair {
 		const FontEffect* font_effect;

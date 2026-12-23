@@ -55,6 +55,9 @@ public:
 
 	using LineList = Vector<Line>;
 
+	/// Renders the shape of the text in opaque white, for use as a mask.
+	void RenderMask();
+
 	// Returns the current list of lines.
 	const LineList& GetLines() const { return lines; }
 
@@ -69,6 +72,8 @@ private:
 	// Prepares the font effects this element uses for its font.
 	bool UpdateFontEffects();
 
+	// Updates the font and regenerates the geometry if any of them are dirty. Returns the current font face handle.
+	FontFaceHandle UpdateGeometry(RenderManager& render_manager);
 	// Clears and regenerates all of the text's geometry.
 	void GenerateGeometry(RenderManager& render_manager, FontFaceHandle font_face_handle);
 	// Generates any geometry necessary for rendering decoration (underline, strike-through, etc).
@@ -83,6 +88,7 @@ private:
 		Texture texture;
 	};
 	Vector<TexturedGeometry> geometry;
+	Vector<TexturedGeometry> mask_geometry;
 
 	// The decoration geometry we've generated for this string.
 	UniquePtr<Geometry> decoration;

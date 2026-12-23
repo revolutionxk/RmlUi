@@ -473,6 +473,13 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterShorthand(ShorthandId::FlexFlow, "flex-flow", "flex-direction, flex-wrap", ShorthandType::FallThrough);
 
 
+	RegisterProperty(PropertyId::TextDecorationColor, "text-decoration-color", "auto", true, false).AddParser("keyword", "auto").AddParser("color");
+	RegisterProperty(PropertyId::TextDecorationStyle, "text-decoration-style", "solid", true, false).AddParser("keyword", "solid, double, dotted, dashed, wavy");
+	RegisterProperty(PropertyId::TextDecorationThickness, "text-decoration-thickness", "auto", true, false).AddParser("keyword", "auto, from-font").AddParser("length_percent");
+	RegisterProperty(PropertyId::TextUnderlineOffset, "text-underline-offset", "auto", true, false).AddParser("keyword", "auto").AddParser("length_percent");
+	RegisterProperty(PropertyId::WordSpacing, "word-spacing", "normal", true, true).AddParser("keyword", "normal").AddParser("length");
+	RegisterProperty(PropertyId::FontVariantNumeric, "font-variant-numeric", "normal", true, true).AddParser("keyword", "normal, tabular-nums");
+
 	RegisterProperty(PropertyId::Translate, "translate", "none", false, false).AddParser("transform", "translate");
 	RegisterProperty(PropertyId::Rotate, "rotate", "none", false, false).AddParser("transform", "rotate");
 	RegisterProperty(PropertyId::Scale, "scale", "none", false, false).AddParser("transform", "scale");

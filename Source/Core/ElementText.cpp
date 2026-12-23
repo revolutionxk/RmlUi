@@ -125,15 +125,11 @@ const String& ElementText::GetText() const
 	return text;
 }
 
-void ElementText::OnRender()
+FontFaceHandle ElementText::UpdateGeometry(RenderManager& render_manager)
 {
-	RMLUI_ZoneScoped;
-
-	FontFaceHandle font_face_handle = GetFontFaceHandle();
+	const FontFaceHandle font_face_handle = GetFontFaceHandle();
 	if (font_face_handle == 0)
-		return;
-
-	RenderManager& render_manager = GetContext()->GetRenderManager();
+		return 0;
 
 	// If our font effects have potentially changed, update it and force a geometry generation if necessary.
 	if (font_effects_dirty && UpdateFontEffects())
@@ -150,6 +146,42 @@ void ElementText::OnRender()
 	// Regenerate the geometry if the colour or font configuration has altered.
 	if (geometry_dirty)
 		GenerateGeometry(render_manager, font_face_handle);
+
+	return font_face_handle;
+}
+
+void ElementText::RenderMask()
+{
+	RenderManager& render_manager = GetContext()->GetRenderManager();
+	const FontFaceHandle font_face_handle = UpdateGeometry(render_manager);
+	if (font_face_handle == 0)
+		return;
+
+	if (mask_geometry.empty())
+	{
+		TexturedMeshList mesh_list;
+		for (const Line& line : lines)
+		{
+			GetFontEngineInterface()->GenerateString(render_manager, font_face_handle, 0, line.text, line.position, ColourbPremultiplied(255, 255),
+				1.f, ComputeTextShapingContext(this), mesh_list);
+		}
+		for (TexturedMesh& textured_mesh : mesh_list)
+			mask_geometry.push_back({render_manager.MakeGeometry(std::move(textured_mesh.mesh)), textured_mesh.texture});
+	}
+
+	const Vector2f translation = GetAbsoluteOffset();
+	for (const TexturedGeometry& mask : mask_geometry)
+		mask.geometry.Render(translation, mask.texture);
+}
+
+void ElementText::OnRender()
+{
+	RMLUI_ZoneScoped;
+
+	RenderManager& render_manager = GetContext()->GetRenderManager();
+	const FontFaceHandle font_face_handle = UpdateGeometry(render_manager);
+	if (font_face_handle == 0)
+		return;
 
 	// Regenerate text decoration if necessary.
 	if (decoration_property != generated_decoration)
@@ -242,7 +274,7 @@ bool ElementText::GenerateLine(String& line, int& line_length, float& line_width
 	const bool break_at_endline =
 		(white_space_property == WhiteSpace::Pre || white_space_property == WhiteSpace::Prewrap || white_space_property == WhiteSpace::Preline);
 
-	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
+	const TextShapingContext text_shaping_context = ComputeTextShapingContext(this);
 	TextTransform text_transform_property = computed.text_transform();
 	WordBreak word_break = computed.word_break();
 
@@ -388,14 +420,16 @@ void ElementText::OnPropertyChange(const PropertyIdSet& changed_properties)
 		}
 	}
 
-	if (changed_properties.Contains(PropertyId::FontFamily) ||      //
-		changed_properties.Contains(PropertyId::FontWeight) ||      //
-		changed_properties.Contains(PropertyId::FontStyle) ||       //
-		changed_properties.Contains(PropertyId::FontSize) ||        //
-		changed_properties.Contains(PropertyId::FontKerning) ||     //
-		changed_properties.Contains(PropertyId::LetterSpacing) ||   //
-		changed_properties.Contains(PropertyId::RmlUi_Language) ||  //
-		changed_properties.Contains(PropertyId::RmlUi_Direction) || //
+	if (changed_properties.Contains(PropertyId::FontFamily) ||         //
+		changed_properties.Contains(PropertyId::FontWeight) ||         //
+		changed_properties.Contains(PropertyId::FontStyle) ||          //
+		changed_properties.Contains(PropertyId::FontSize) ||           //
+		changed_properties.Contains(PropertyId::FontKerning) ||        //
+		changed_properties.Contains(PropertyId::LetterSpacing) ||      //
+		changed_properties.Contains(PropertyId::WordSpacing) ||        //
+		changed_properties.Contains(PropertyId::FontVariantNumeric) || //
+		changed_properties.Contains(PropertyId::RmlUi_Language) ||     //
+		changed_properties.Contains(PropertyId::RmlUi_Direction) ||    //
 		changed_properties.Contains(PropertyId::TextOverflow))
 	{
 		font_face_changed = true;
@@ -419,6 +453,12 @@ void ElementText::OnPropertyChange(const PropertyIdSet& changed_properties)
 			decoration.reset();
 	}
 
+	if (changed_properties.Contains(PropertyId::TextDecorationColor) || changed_properties.Contains(PropertyId::TextDecorationStyle) ||
+		changed_properties.Contains(PropertyId::TextDecorationThickness) || changed_properties.Contains(PropertyId::TextUnderlineOffset))
+	{
+		generated_decoration = Style::TextDecoration::None;
+	}
+
 	if (font_face_changed)
 	{
 		// We have to let our document know we need to be regenerated.
@@ -430,16 +470,7 @@ void ElementText::OnPropertyChange(const PropertyIdSet& changed_properties)
 		// Force the geometry to be regenerated.
 		geometry_dirty = true;
 
-		// Re-colour the decoration geometry.
-		if (decoration)
-		{
-			Mesh mesh = decoration->Release();
-			for (Vertex& vertex : mesh.vertices)
-				vertex.colour = colour;
-
-			if (RenderManager* render_manager = GetRenderManager())
-				*decoration = render_manager->MakeGeometry(std::move(mesh));
-		}
+		generated_decoration = Style::TextDecoration::None;
 	}
 }
 
@@ -538,8 +569,7 @@ void ElementText::GenerateGeometry(RenderManager& render_manager, const FontFace
 
 	const TextOverflowResolved text_overflow = ResolveTextOverflow(GetParentNode(), font_face_handle);
 
-	const auto& computed = GetComputedValues();
-	const TextShapingContext text_shaping_context{computed.language(), computed.direction(), computed.font_kerning(), computed.letter_spacing()};
+	const TextShapingContext text_shaping_context = ComputeTextShapingContext(this);
 
 	TexturedMeshList mesh_list;
 	mesh_list.reserve(geometry.size());
@@ -593,8 +623,80 @@ void ElementText::GenerateGeometry(RenderManager& render_manager, const FontFace
 		geometry[i].texture = mesh_list[i].texture;
 	}
 
+	mask_geometry.clear();
 	generated_decoration = Style::TextDecoration::None;
 	geometry_dirty = false;
+}
+
+enum class DecorationStyle { Solid, Double, Dotted, Dashed, Wavy };
+
+static void GenerateDecorationLine(Mesh& mesh, Vector2f position, float width, float thickness, DecorationStyle style, ColourbPremultiplied colour)
+{
+	// Repeats a pattern along the line, stretching the gaps so that the pattern ends together with the text.
+	const auto Repeat = [width](float length, float gap, const auto& Generate) {
+		const int count = Math::Max(Math::RoundToInteger((width + gap) / (length + gap)), 1);
+		const float step = (count > 1 ? (width - length) / float(count - 1) : 0.f);
+		for (int i = 0; i < count; i++)
+			Generate(float(i) * step);
+	};
+
+	switch (style)
+	{
+	case DecorationStyle::Solid: MeshUtilities::GenerateLine(mesh, position, {width, thickness}, colour); break;
+	case DecorationStyle::Double:
+		MeshUtilities::GenerateLine(mesh, position, {width, thickness}, colour);
+		MeshUtilities::GenerateLine(mesh, position + Vector2f(0.f, thickness + Math::Max(thickness, 2.f)), {width, thickness}, colour);
+		break;
+	case DecorationStyle::Dashed:
+		Repeat(3.f * thickness, 2.f * thickness, [&](float distance) {
+			MeshUtilities::GenerateQuad(mesh, (position + Vector2f(distance, 0.f)).Round(), {3.f * thickness, thickness}, colour);
+		});
+		break;
+	case DecorationStyle::Dotted:
+		Repeat(thickness, thickness, [&](float distance) {
+			constexpr int num_points = 10;
+			const Vector2f center = position + Vector2f(distance + 0.5f * thickness, 0.5f * thickness);
+			const int offset = (int)mesh.vertices.size();
+			for (int i = 0; i < num_points; i++)
+			{
+				const float angle = 2.f * Math::RMLUI_PI * float(i) / float(num_points);
+				Vertex vertex;
+				vertex.position = center + Vector2f(Math::Cos(angle), Math::Sin(angle)) * (0.5f * thickness);
+				vertex.colour = colour;
+				mesh.vertices.push_back(vertex);
+				if (i > 1)
+					mesh.indices.insert(mesh.indices.end(), {offset, offset + i, offset + i - 1});
+			}
+		});
+		break;
+	case DecorationStyle::Wavy:
+	{
+		const float amplitude = 1.5f * thickness;
+		const float wave_length = 8.f * thickness;
+		const int num_points = Math::Max(Math::RoundUpToInteger(width * 12.f / wave_length), 2);
+		const int offset = (int)mesh.vertices.size();
+		for (int i = 0; i <= num_points; i++)
+		{
+			const float x = width * float(i) / float(num_points);
+			const float phase = 2.f * Math::RMLUI_PI * x / wave_length;
+			const Vector2f normal = Vector2f(-Math::Cos(phase) * amplitude * 2.f * Math::RMLUI_PI / wave_length, 1.f).Normalise();
+			const Vector2f center = position + Vector2f(x, amplitude + 0.5f * thickness + Math::Sin(phase) * amplitude);
+			for (const float side : {0.5f, -0.5f})
+			{
+				Vertex vertex;
+				vertex.position = center + normal * (side * thickness);
+				vertex.colour = colour;
+				mesh.vertices.push_back(vertex);
+			}
+			if (i > 0)
+			{
+				const int j = offset + 2 * i;
+				mesh.indices.insert(mesh.indices.end(), {j - 2, j, j - 1, j - 1, j, j + 1});
+			}
+		}
+	}
+	break;
+	}
 }
 
 void ElementText::GenerateDecoration(Mesh& mesh, const FontFaceHandle font_face_handle)
@@ -613,12 +715,24 @@ void ElementText::GenerateDecoration(Mesh& mesh, const FontFaceHandle font_face_
 	case Style::TextDecoration::None: return;
 	}
 
+	const float font_size = GetComputedValues().font_size();
+	const auto GetLength = [&](PropertyId id, float default_value) {
+		const Property* property = GetProperty(id);
+		return property && property->unit != Unit::KEYWORD ? ResolveNumericValue(property->GetNumericValue(), font_size) : default_value;
+	};
+	const float thickness = Math::Max(GetLength(PropertyId::TextDecorationThickness, metrics.underline_thickness), 1.f);
+	if (decoration_property == Style::TextDecoration::Underline)
+		offset = GetLength(PropertyId::TextUnderlineOffset, offset);
+
+	ColourbPremultiplied decoration_colour = colour;
+	const Property* colour_property = GetProperty(PropertyId::TextDecorationColor);
+	if (colour_property && colour_property->unit == Unit::COLOUR)
+		decoration_colour = colour_property->Get<Colourb>().ToPremultiplied(opacity);
+
+	const Property* style_property = GetProperty(PropertyId::TextDecorationStyle);
+	const DecorationStyle style = (style_property ? style_property->Get<DecorationStyle>() : DecorationStyle::Solid);
 	for (const Line& line : lines)
-	{
-		const Vector2f position = {line.position.x, line.position.y + offset};
-		const Vector2f size = {(float)line.width, metrics.underline_thickness};
-		MeshUtilities::GenerateLine(mesh, position, size, colour);
-	}
+		GenerateDecorationLine(mesh, line.position + Vector2f(0.f, offset), (float)line.width, thickness, style, decoration_colour);
 }
 
 static bool BuildToken(String& token, const char*& token_begin, const char* string_end, bool first_token, bool collapse_white_space,
