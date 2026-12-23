@@ -387,12 +387,14 @@ void ElementStyle::TransitionPropertyChanges(const PropertySources& sources, Pro
 
 	// We get the local property directly here to intercept property changes even before the computed values are ready.
 	const Property* transition_property = GetLocalProperty(PropertyId::Transition, sources.inline_properties, new_definition);
-	if (!transition_property)
-		return;
-	if (transition_property->value.GetType() != Variant::TRANSITIONLIST)
-		return;
-
-	const TransitionList& transition_list = transition_property->value.GetReference<TransitionList>();
+	Property resolved_transition;
+	SmallUnorderedSet<String> transition_variables;
+	std::optional<PropertyDictionary> transition_shorthands;
+	transition_property = ResolveVariablesWithShorthandExpansion({sources.element, new_definition, sources.inline_properties}, PropertyId::Transition,
+		transition_property, transition_shorthands, transition_variables, resolved_transition);
+	TransitionList transition_list;
+	if (transition_property && transition_property->value.GetType() == Variant::TRANSITIONLIST)
+		transition_list = transition_property->value.GetReference<TransitionList>();
 	if (transition_list.none)
 		return;
 
