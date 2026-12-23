@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../../Include/RmlUi/Core/CallbackTexture.h"
+#include "../../Include/RmlUi/Core/CompiledFilterShader.h"
 #include "../../Include/RmlUi/Core/Geometry.h"
 #include "../../Include/RmlUi/Core/Types.h"
 
@@ -30,7 +31,18 @@ private:
 	Background& GetOrCreateBackground(BackgroundType type);
 	void EraseBackground(BackgroundType type);
 
+	struct Shadow {
+		Geometry geometry;
+		CompiledShader shader;
+		bool above = false;
+	};
+
 	void GenerateGeometry(Element* element);
+	void GenerateShadows(Element* element, RenderManager& render_manager, float opacity);
+	void RenderShadows(Vector2f offset, bool above);
+	void AddShadow(RenderManager& render_manager, const Mesh& mesh, const Dictionary& parameters, bool above);
+
+	Vector<Shadow> shadows;
 
 	bool background_dirty = false;
 	bool border_dirty = false;

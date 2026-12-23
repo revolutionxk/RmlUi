@@ -416,6 +416,11 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 
 	RegisterProperty(PropertyId::BoxShadow, "box-shadow", "none", false, false).AddParser("box_shadow");
 
+	RegisterProperty(PropertyId::OutlineWidth, "outline-width", "0px", false, false).AddParser("length");
+	RegisterProperty(PropertyId::OutlineColor, "outline-color", "white", false, false).AddParser("color");
+	RegisterProperty(PropertyId::OutlineOffset, "outline-offset", "0px", false, false).AddParser("length");
+	RegisterShorthand(ShorthandId::Outline, "outline", "outline-width, outline-color", ShorthandType::FallThrough);
+
 	RegisterProperty(PropertyId::AnimationName, "animation-name", "", false, false).AddParser("string");
 	RegisterProperty(PropertyId::AnimationDuration, "animation-duration", "", false, false).AddParser("string");
 	RegisterProperty(PropertyId::AnimationDelay, "animation-delay", "", false, false).AddParser("string");

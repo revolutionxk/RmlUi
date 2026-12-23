@@ -33,6 +33,8 @@ enum class ShorthandId : uint8_t {
 	FlexFlow,
 	Nav,
 
+	Outline,
+
 	NumDefinedIds,
 	FirstCustomId = NumDefinedIds,
 
@@ -136,6 +138,9 @@ enum class PropertyId : uint8_t {
 	Filter,
 	BackdropFilter,
 	BoxShadow,
+	OutlineWidth,
+	OutlineColor,
+	OutlineOffset,
 	AnimationName,
 	AnimationDuration,
 	AnimationDelay,

@@ -1919,7 +1919,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::BackgroundColor) || //
 		changed_properties.Contains(PropertyId::Opacity) ||         //
 		changed_properties.Contains(PropertyId::ImageColor) ||      //
-		changed_properties.Contains(PropertyId::BoxShadow))         //
+		changed_properties.Contains(PropertyId::BoxShadow) ||       //
+		changed_properties.Contains(PropertyId::OutlineWidth) ||    //
+		changed_properties.Contains(PropertyId::OutlineColor) ||    //
+		changed_properties.Contains(PropertyId::OutlineOffset))     //
 	{
 		meta->background_border.DirtyBackground();
 	}
