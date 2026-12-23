@@ -394,6 +394,34 @@ static Property InterpolateProperties(const Property& p0, const Property& p1, fl
 		return Property{std::move(result), Unit::COLORSTOPLIST};
 	}
 
+	if (p0.unit == Unit::BOXSHADOWLIST && p1.unit == Unit::BOXSHADOWLIST)
+	{
+		const auto& shadows0 = p0.value.GetReference<BoxShadowList>();
+		const auto& shadows1 = p1.value.GetReference<BoxShadowList>();
+		const auto shadow_or_blank = [](const BoxShadowList& list, size_t i, const BoxShadowList& other) {
+			if (i < list.size())
+				return list[i];
+			const NumericValue zero(0.f, Unit::PX);
+			return BoxShadow{ColourbPremultiplied(0, 0), zero, zero, zero, zero, other[i].inset};
+		};
+
+		BoxShadowList result(Math::Max(shadows0.size(), shadows1.size()));
+		for (size_t i = 0; i < result.size(); i++)
+		{
+			const BoxShadow from = shadow_or_blank(shadows0, i, shadows1);
+			const BoxShadow to = shadow_or_blank(shadows1, i, shadows0);
+			if (from.inset != to.inset)
+				return p_discrete;
+			result[i].inset = from.inset;
+			result[i].color = InterpolateColour(from.color.ToNonPremultiplied(), to.color.ToNonPremultiplied(), alpha).ToPremultiplied();
+			result[i].offset_x = InterpolateNumericValue(from.offset_x, to.offset_x, alpha, element, nullptr);
+			result[i].offset_y = InterpolateNumericValue(from.offset_y, to.offset_y, alpha, element, nullptr);
+			result[i].blur_radius = InterpolateNumericValue(from.blur_radius, to.blur_radius, alpha, element, nullptr);
+			result[i].spread_distance = InterpolateNumericValue(from.spread_distance, to.spread_distance, alpha, element, nullptr);
+		}
+		return Property{std::move(result), Unit::BOXSHADOWLIST};
+	}
+
 	// Fall back to discrete interpolation for incompatible units.
 	return p_discrete;
 }
@@ -644,7 +672,8 @@ ElementAnimation::ElementAnimation(PropertyId property_id, ElementAnimationOrigi
 bool ElementAnimation::InternalAddKey(float time, const Property& in_property, Element& element, Tween tween)
 {
 	const Units valid_units =
-		(Unit::NUMBER_LENGTH_PERCENT | Unit::ANGLE | Unit::COLOUR | Unit::TRANSFORM | Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER);
+		(Unit::NUMBER_LENGTH_PERCENT | Unit::ANGLE | Unit::COLOUR | Unit::TRANSFORM | Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER |
+			Unit::BOXSHADOWLIST);
 
 	if (!Any(in_property.unit & valid_units))
 	{
