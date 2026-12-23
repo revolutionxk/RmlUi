@@ -85,6 +85,9 @@ TEST_CASE("Scss.nesting")
 
 TEST_CASE("Scss.expressions")
 {
+	// Colors can only be parsed while the library is initialized.
+	TestsShell::GetContext();
+
 	CheckValue("$a * 2", "20px");
 	CheckValue("$a*2 + 5px", "25px");
 	CheckValue("$a / 4", "2.5px");
@@ -107,10 +110,14 @@ TEST_CASE("Scss.expressions")
 	CheckValue("map-get($map, none) + 1px", "1px");
 	CheckValue("darken($c, 10%)", "#264d73ff");
 	CheckValue("rgba($c, 0.5)", "#33669980");
+	CheckValue("rgba(white, 0.5) rgba(#fff, 0.5)", "#ffffff80 #ffffff80");
+	CheckValue("rgba(var(--rgb), 0.5) saturate(1.5)", "rgba(var(--rgb), 0.5) saturate(1.5)");
 	CheckValue("mix(#ff0000, #0000ff, 25%)", "#4000bfff");
 	CheckValue("percentage(0.25) round(1.5px) max($a, 12px)", "25% 2px 12px");
 	CheckValue("scale-color($c, $lightness: 50%)", "#8cb3d9ff");
 	CheckValue("to-upper-case(abc) str-length(\"abc\") type-of($c)", "ABC 3 color");
+
+	TestsShell::ShutdownShell();
 }
 
 TEST_CASE("Scss.variables")

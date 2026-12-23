@@ -72,6 +72,16 @@ const Value* Arguments::Get(size_t index, const char* name) const
 	return it != named.end() ? &it->second : nullptr;
 }
 
+// Some CSS functions have another meaning when they are given a color, such as 'rgba(white, 0.5)' as opposed to 'rgba(255, 255, 255, 0.5)'.
+static bool TakesColour(const String& function, const String& text, size_t arguments_index)
+{
+	if (function != "rgb" && function != "rgba" && function != "saturate" && function != "invert" && function != "grayscale" && function != "opacity")
+		return false;
+	const size_t begin = text.find_first_not_of(' ', arguments_index);
+	return begin != String::npos && (text[begin] == '#' || isalpha((unsigned char)text[begin])) && text.compare(begin, 4, "var(") != 0 &&
+		text.compare(begin, 5, "calc(") != 0;
+}
+
 bool Expression::IsPlainValue(const String& text, ExpressionInterface& names)
 {
 	char quote = '\0';
@@ -101,7 +111,7 @@ bool Expression::IsPlainValue(const String& text, ExpressionInterface& names)
 			if (end >= text.size() || text[end] != '(')
 				continue;
 			const String name = text.substr(i, end - i);
-			if (names.HasFunction(name) || IsFunctionWithoutCssEquivalent(name))
+			if (names.HasFunction(name) || IsFunctionWithoutCssEquivalent(name) || TakesColour(name, text, end + 1))
 				return false;
 			if (HasRawArguments(name))
 			{
