@@ -12,6 +12,8 @@ add_library(rmlui_core
 	Clock.h
 	CompiledFilterShader.cpp
 	ComputedValues.cpp
+	Calculation.cpp
+	Calculation.h
 	ComputeProperty.cpp
 	ComputeProperty.h
 	Context.cpp

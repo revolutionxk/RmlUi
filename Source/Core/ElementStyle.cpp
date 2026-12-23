@@ -15,6 +15,7 @@
 #include "../../Include/RmlUi/Core/StyleSheet.h"
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "../../Include/RmlUi/Core/TransformPrimitive.h"
+#include "Calculation.h"
 #include "ComputeProperty.h"
 #include "ControlledLifetimeResource.h"
 #include "ElementDefinition.h"
@@ -827,7 +828,7 @@ void ElementStyle::DirtyPropertiesWithUnits(Units units)
 		auto name_property_pair = *it;
 		PropertyId id = name_property_pair.first;
 		const Property& property = name_property_pair.second;
-		if (Any(property.unit & units))
+		if (Any(property.unit & (units | Unit::CALCULATION)))
 			DirtyProperty(id);
 	}
 }
@@ -933,7 +934,14 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 		{
 			variable_dependencies.clear();
 			property = ResolveVariables(PropertyId::FontSize, property, variable_dependencies, property_storage);
-			if (property)
+			if (property && property->unit == Unit::CALCULATION)
+			{
+				const float parent_size = (parent_values ? parent_values->font_size() : DefaultComputedValues().font_size());
+				const float document_size = (document_values ? document_values->font_size() : parent_size);
+				const Property size = ResolveCalculation(*property, {parent_size, document_size, dp_ratio, vp_dimensions});
+				values.font_size(size.unit == Unit::PERCENT ? EvaluateCalculation(size.Get<float>(), parent_size) : size.Get<float>());
+			}
+			else if (property)
 				values.font_size(ComputeFontsize(property->GetNumericValue(), values, parent_values, document_values, dp_ratio, vp_dimensions));
 		}
 		else if (parent_values)
@@ -960,6 +968,14 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 		{
 			variable_dependencies.clear();
 			property = ResolveVariables(PropertyId::LineHeight, property, variable_dependencies, property_storage);
+			Property calculated_property;
+			if (property && property->unit == Unit::CALCULATION)
+			{
+				calculated_property = ResolveCalculation(*property, {font_size, document_font_size, dp_ratio, vp_dimensions});
+				if (calculated_property.unit == Unit::PERCENT)
+					calculated_property = Property(EvaluateCalculation(calculated_property.Get<float>(), font_size), Unit::PX);
+				property = &calculated_property;
+			}
 			if (property)
 				values.line_height(ComputeLineHeight(property, font_size, document_font_size, dp_ratio, vp_dimensions));
 		}
@@ -999,8 +1015,15 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 				dirty_properties.Insert(id);
 		}
 
-		if (dirty_em_properties && property->unit == Unit::EM)
+		if (dirty_em_properties && Any(property->unit & (Unit::EM | Unit::CALCULATION)))
 			dirty_properties.Insert(id);
+
+		Property calculated_property;
+		if (property->unit == Unit::CALCULATION)
+		{
+			calculated_property = ResolveCalculation(*property, {font_size, document_font_size, dp_ratio, vp_dimensions});
+			property = &calculated_property;
+		}
 
 		ComputeValue(values, dp_ratio, vp_dimensions, font_size, document_font_size, dirty_font_face_handle, id, property);
 	}

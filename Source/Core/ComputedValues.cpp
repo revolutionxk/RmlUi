@@ -1,5 +1,6 @@
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Element.h"
+#include "Calculation.h"
 #include "ComputeProperty.h"
 #include "ElementStyle.h"
 
@@ -61,7 +62,7 @@ float ResolveValueOr(Style::LengthPercentageAuto length, float base_value, float
 	if (length.type == Style::LengthPercentageAuto::Length)
 		return length.value;
 	else if (length.type == Style::LengthPercentageAuto::Percentage && base_value >= 0.f)
-		return length.value * 0.01f * base_value;
+		return NamesCalculation(length.value) ? EvaluateCalculation(length.value, base_value) : length.value * 0.01f * base_value;
 	return default_value;
 }
 
@@ -70,7 +71,7 @@ float ResolveValueOr(Style::LengthPercentage length, float base_value, float def
 	if (length.type == Style::LengthPercentage::Length)
 		return length.value;
 	else if (length.type == Style::LengthPercentage::Percentage && base_value >= 0.f)
-		return length.value * 0.01f * base_value;
+		return NamesCalculation(length.value) ? EvaluateCalculation(length.value, base_value) : length.value * 0.01f * base_value;
 	return default_value;
 }
 

@@ -53,6 +53,7 @@ enum class Unit {
 
 	// Custom properties.
 	VAR_EXPRESSION = 1 << 28,        // substituted and resolved at compute time; fetch as <String>
+	CALCULATION = 1 << 30,           // calc(), min(), max() or clamp(); fetch as <String>
 	SHORTHAND_PLACEHOLDER = 1 << 29, // dependent on a shorthand that must be substituted and resolved at compute time; always empty
 
 	LENGTH = PX | DP | VW | VH | EM | REM | PPI_UNIT,

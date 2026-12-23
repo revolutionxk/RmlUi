@@ -1,4 +1,5 @@
 #include "PropertyParserNumber.h"
+#include "Calculation.h"
 #include <stdlib.h>
 
 namespace Rml {
@@ -42,6 +43,9 @@ PropertyParserNumber::~PropertyParserNumber() {}
 
 bool PropertyParserNumber::ParseValue(Property& property, const String& value, const ParameterMap& /*parameters*/) const
 {
+	if (value.find('(') != String::npos)
+		return ParseCalculation(property, value, units);
+
 	// Find the beginning of the unit string in 'value'.
 	size_t unit_pos = 0;
 	for (size_t i = value.size(); i--;)
