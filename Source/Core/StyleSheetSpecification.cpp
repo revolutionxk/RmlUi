@@ -437,6 +437,8 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::TransitionDelay, "transition-delay", "", false, false).AddParser("string");
 	RegisterProperty(PropertyId::TransitionTimingFunction, "transition-timing-function", "", false, false).AddParser("string");
 
+	RegisterProperty(PropertyId::Order, "order", "0", false, true).AddParser("number");
+
 	// Rare properties (not added to computed values)
 	RegisterProperty(PropertyId::FillImage, "fill-image", "", false, false).AddParser("string");
 

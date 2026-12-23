@@ -360,6 +360,11 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
 		return;
 	}
 
+	const auto GetOrder = [](const FlexItem& item) {
+		return item.element->GetLocalProperty(PropertyId::Order) ? item.element->GetProperty(PropertyId::Order)->Get<float>() : 0.f;
+	};
+	std::stable_sort(items.begin(), items.end(), [&GetOrder](const FlexItem& a, const FlexItem& b) { return GetOrder(a) < GetOrder(b); });
+
 	// -- Collect the items into lines --
 	FlexLineContainer container;
 
