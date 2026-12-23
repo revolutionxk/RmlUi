@@ -7,7 +7,10 @@
 #include "../../Include/RmlUi/Core/MeshUtilities.h"
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/RenderManager.h"
+#include "BoxShadowCache.h"
 #include "ElementStyle.h"
+#include "GeometryBackgroundBorder.h"
+#include "GeometryBoxShadow.h"
 
 namespace Rml {
 
@@ -29,7 +32,12 @@ void ElementBackgroundBorder::Render(Element* element)
 		border_dirty = false;
 	}
 
-	if (Background* background = GetBackground(BackgroundType::BackgroundBorder))
+	if (Background* shadow = GetBackground(BackgroundType::BoxShadowAndBackgroundBorder))
+	{
+		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
+		shadow->box_shadow_and_background_border->geometry.Render(offset, shadow->box_shadow_and_background_border->texture);
+	}
+	else if (Background* background = GetBackground(BackgroundType::BackgroundBorder))
 	{
 		const Vector2f offset = element->GetAbsoluteOffset(BoxArea::Border);
 		RenderShadows(offset, false);
@@ -98,16 +106,19 @@ static ColourbPremultiplied Faded(ColourbPremultiplied color, float opacity)
 	return color;
 }
 
-void ElementBackgroundBorder::AddShadow(RenderManager& render_manager, const Mesh& mesh, const Dictionary& parameters, bool above)
+bool ElementBackgroundBorder::AddShadow(RenderManager& render_manager, const Mesh& mesh, const Dictionary& parameters, bool above)
 {
 	Shadow shadow;
 	shadow.above = above;
 	shadow.geometry = render_manager.MakeGeometry(Mesh(mesh));
 	shadow.shader = render_manager.CompileShader("box-shadow", parameters);
+	if (!shadow.shader)
+		return false;
 	shadows.push_back(std::move(shadow));
+	return true;
 }
 
-void ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& render_manager, float opacity)
+bool ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& render_manager, float opacity)
 {
 	const Property* property = element->GetStyle()->GetLocalPropertyWithResolvedVariables(PropertyId::BoxShadow);
 	const BoxShadowList list =
@@ -155,7 +166,7 @@ void ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& r
 
 			Mesh mesh;
 			MeshUtilities::GenerateQuad(mesh, quad_position, quad_size, Faded(it->color, opacity), quad_position, quad_position + quad_size);
-			AddShadow(render_manager, mesh,
+			const bool is_supported = AddShadow(render_manager, mesh,
 				{
 					{"box", Variant(ToVector(box_position, box_size))},
 					{"corners", Variant(ToVector(box_corners))},
@@ -165,6 +176,8 @@ void ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& r
 					{"inset", Variant(inset)},
 				},
 				inset);
+			if (!is_supported)
+				return false;
 		}
 
 		if (outline_width > 0.f)
@@ -179,7 +192,7 @@ void ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& r
 			MeshUtilities::GenerateQuad(mesh, ring_position - Vector2f(1.f), ring_size + Vector2f(2.f),
 				Faded((color ? color->Get<Colourb>() : Colourb()).ToPremultiplied(), opacity), ring_position - Vector2f(1.f),
 				ring_position + ring_size + Vector2f(1.f));
-			AddShadow(render_manager, mesh,
+			const bool is_supported = AddShadow(render_manager, mesh,
 				{
 					{"box", Variant(ToVector(ring_position, ring_size))},
 					{"corners", Variant(ToVector(GrowCorners(outer_corners, outline_offset + outline_width)))},
@@ -187,8 +200,11 @@ void ElementBackgroundBorder::GenerateShadows(Element* element, RenderManager& r
 					{"edge_corners", Variant(ToVector(GrowCorners(outer_corners, outline_offset)))},
 				},
 				true);
+			if (!is_supported)
+				return false;
 		}
 	}
+	return true;
 }
 
 void ElementBackgroundBorder::DirtyBackground()
@@ -247,6 +263,43 @@ void ElementBackgroundBorder::EraseBackground(BackgroundType type)
 	backgrounds.erase(type);
 }
 
+// Returns true if any edge has another style than the ordinary solid line.
+static bool GetBorderStyles(Array<Style::BorderStyle, 4>& styles, Element* element)
+{
+	static constexpr Array<PropertyId, 4> ids = {PropertyId::BorderTopStyle, PropertyId::BorderRightStyle, PropertyId::BorderBottomStyle,
+		PropertyId::BorderLeftStyle};
+	const String border_image = element->GetStyle()->GetLocalString(PropertyId::BorderImage);
+	if (!border_image.empty() && border_image != "none")
+	{
+		styles.fill(Style::BorderStyle::None);
+		return true;
+	}
+
+	bool result = false;
+	for (size_t i = 0; i < ids.size(); i++)
+	{
+		const Property* property = element->GetStyle()->GetLocalPropertyWithResolvedVariables(ids[i]);
+		styles[i] = (property && property->unit == Unit::KEYWORD ? property->Get<Style::BorderStyle>() : Style::BorderStyle::Solid);
+		result |= (styles[i] != Style::BorderStyle::Solid);
+	}
+	return result;
+}
+
+// Returns the area filled by the background color, or 'auto' if it is only visible through the text. As opposed to CSS, the background normally does
+// not reach below the border, unless there are any gaps in it.
+static BoxArea GetBackgroundArea(Element* element, bool has_styled_border)
+{
+	const String clip = element->GetStyle()->GetLocalString(PropertyId::BackgroundClip);
+	const String color_clip = StringUtilities::StripWhitespace(clip.substr(clip.rfind(',') + 1));
+	if (color_clip == "text")
+		return BoxArea::Auto;
+	if (color_clip == "content-box")
+		return BoxArea::Content;
+	if (color_clip == "border-box" || (color_clip.empty() && has_styled_border))
+		return BoxArea::Border;
+	return BoxArea::Padding;
+}
+
 void ElementBackgroundBorder::GenerateGeometry(Element* element)
 {
 	RMLUI_ZoneScoped;
@@ -257,8 +310,20 @@ void ElementBackgroundBorder::GenerateGeometry(Element* element)
 	const ComputedValues& computed = element->GetComputedValues();
 	const float opacity = computed.opacity();
 	shadows.clear();
-	if (computed.has_box_shadow() || element->GetLocalProperty(PropertyId::OutlineWidth))
-		GenerateShadows(element, *render_manager, opacity);
+	EraseBackground(BackgroundType::BoxShadowAndBackgroundBorder);
+	if ((computed.has_box_shadow() || element->GetLocalProperty(PropertyId::OutlineWidth)) && !GenerateShadows(element, *render_manager, opacity))
+	{
+		// The render interface does not support drawing shadows directly. Use a pre-rendered texture instead, which includes the background and
+		// border.
+		shadows.clear();
+		if (computed.has_box_shadow())
+		{
+			EraseBackground(BackgroundType::BackgroundBorder);
+			GetOrCreateBackground(BackgroundType::BoxShadowAndBackgroundBorder).box_shadow_and_background_border =
+				BoxShadowCache::GetHandle(element, computed);
+			return;
+		}
+	}
 
 	ColourbPremultiplied background_color = computed.background_color().ToPremultiplied(opacity);
 	Array<ColourbPremultiplied, 4> border_colors = {
@@ -271,8 +336,26 @@ void ElementBackgroundBorder::GenerateGeometry(Element* element)
 	Geometry& geometry = GetOrCreateBackground(BackgroundType::BackgroundBorder).geometry;
 	Mesh mesh = geometry.Release(Geometry::ReleaseMode::ClearMesh);
 
+	Array<Style::BorderStyle, 4> border_styles;
+	const bool has_styled_border = GetBorderStyles(border_styles, element);
+	const BoxArea background_area = GetBackgroundArea(element, has_styled_border);
+
 	for (int i = 0; i < element->GetNumBoxes(); i++)
-		MeshUtilities::GenerateBackgroundBorder(mesh, element->GetRenderBox(BoxArea::Padding, i), background_color, border_colors.data());
+	{
+		const RenderBox padding_box = element->GetRenderBox(BoxArea::Padding, i);
+		if (!has_styled_border && background_area == BoxArea::Padding)
+		{
+			MeshUtilities::GenerateBackgroundBorder(mesh, padding_box, background_color, border_colors.data());
+			continue;
+		}
+
+		if (background_color.alpha > 0 && background_area != BoxArea::Auto)
+			MeshUtilities::GenerateBackground(mesh, element->GetRenderBox(background_area, i), background_color);
+
+		const BorderMetrics metrics = GeometryBackgroundBorder::ComputeBorderMetrics(padding_box.GetBorderOffset(), padding_box.GetBorderWidths(),
+			padding_box.GetFillSize(), padding_box.GetBorderRadius());
+		GeometryBackgroundBorder(mesh.vertices, mesh.indices).DrawBorder(metrics, padding_box.GetBorderWidths(), border_colors.data(), border_styles);
+	}
 
 	geometry = render_manager->MakeGeometry(std::move(mesh));
 }

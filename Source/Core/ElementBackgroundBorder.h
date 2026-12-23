@@ -38,9 +38,10 @@ private:
 	};
 
 	void GenerateGeometry(Element* element);
-	void GenerateShadows(Element* element, RenderManager& render_manager, float opacity);
+	// Returns false if the render interface is not able to draw them.
+	bool GenerateShadows(Element* element, RenderManager& render_manager, float opacity);
 	void RenderShadows(Vector2f offset, bool above);
-	void AddShadow(RenderManager& render_manager, const Mesh& mesh, const Dictionary& parameters, bool above);
+	bool AddShadow(RenderManager& render_manager, const Mesh& mesh, const Dictionary& parameters, bool above);
 
 	Vector<Shadow> shadows;
 

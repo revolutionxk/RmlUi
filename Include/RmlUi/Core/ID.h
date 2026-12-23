@@ -34,6 +34,7 @@ enum class ShorthandId : uint8_t {
 	Nav,
 
 	Outline,
+	BorderStyle,
 
 	NumDefinedIds,
 	FirstCustomId = NumDefinedIds,
@@ -187,6 +188,11 @@ enum class PropertyId : uint8_t {
 	NavDown,
 	NavLeft,
 
+
+	BorderTopStyle,
+	BorderRightStyle,
+	BorderBottomStyle,
+	BorderLeftStyle,
 	BorderImage,
 
 	BackgroundImage,

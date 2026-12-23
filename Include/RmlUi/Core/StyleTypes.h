@@ -44,6 +44,7 @@ namespace Style {
 		TableColumnGroup,
 		TableCell
 	};
+	enum class BorderStyle : uint8_t { None, Hidden, Solid, Dashed, Dotted, Double, Groove, Ridge, Inset, Outset };
 	enum class Position : uint8_t { Static, Relative, Absolute, Fixed };
 
 	using Top = LengthPercentageAuto;

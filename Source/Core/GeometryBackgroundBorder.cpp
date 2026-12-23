@@ -322,6 +322,162 @@ void GeometryBackgroundBorder::FillEdge(int index_next_corner)
 	indices[offset_indices + 5] = index_next_corner + 1;
 }
 
+static ColourbPremultiplied Darkened(ColourbPremultiplied color)
+{
+	constexpr float amount = 0.55f;
+	return {byte(color.red * amount), byte(color.green * amount), byte(color.blue * amount), color.alpha};
+}
+
+void GeometryBackgroundBorder::DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4],
+	const Array<Style::BorderStyle, 4>& border_styles)
+{
+	using Style::BorderStyle;
+	constexpr float MinDoubleWidth = 3.f;
+
+	for (int i = 0; i < 4; i++)
+	{
+		const ColourbPremultiplied color = border_colors[i];
+		if (edge_sizes[i] <= 0.f || color.alpha == 0)
+			continue;
+
+		const EdgePath path = MakeEdgePath(metrics, Edge(i));
+		const float length = path.back().distance;
+		const bool is_lit = (i == RIGHT || i == BOTTOM); // Inset edges appear as if they are lit from the top-left.
+		const ColourbPremultiplied dark = Darkened(color);
+
+		BorderStyle style = border_styles[i];
+		if (edge_sizes[i] < MinDoubleWidth && (style == BorderStyle::Double || style == BorderStyle::Groove || style == BorderStyle::Ridge))
+			style = BorderStyle::Solid;
+
+		switch (style)
+		{
+		case BorderStyle::None:
+		case BorderStyle::Hidden: break;
+		case BorderStyle::Solid: DrawEdgeStrip(path, 0.f, length, 0.f, 1.f, color); break;
+		case BorderStyle::Dashed: DrawDashes(path, edge_sizes[i], color); break;
+		case BorderStyle::Dotted: DrawDots(path, edge_sizes[i], border_styles[(i + 1) % 4] != BorderStyle::Dotted, color); break;
+		case BorderStyle::Double:
+			DrawEdgeStrip(path, 0.f, length, 0.f, 1.f / 3.f, color);
+			DrawEdgeStrip(path, 0.f, length, 2.f / 3.f, 1.f, color);
+			break;
+		case BorderStyle::Groove:
+			DrawEdgeStrip(path, 0.f, length, 0.f, 0.5f, is_lit ? color : dark);
+			DrawEdgeStrip(path, 0.f, length, 0.5f, 1.f, is_lit ? dark : color);
+			break;
+		case BorderStyle::Ridge:
+			DrawEdgeStrip(path, 0.f, length, 0.f, 0.5f, is_lit ? dark : color);
+			DrawEdgeStrip(path, 0.f, length, 0.5f, 1.f, is_lit ? color : dark);
+			break;
+		case BorderStyle::Inset: DrawEdgeStrip(path, 0.f, length, 0.f, 1.f, is_lit ? color : dark); break;
+		case BorderStyle::Outset: DrawEdgeStrip(path, 0.f, length, 0.f, 1.f, is_lit ? dark : color); break;
+		}
+	}
+}
+
+GeometryBackgroundBorder::EdgePath GeometryBackgroundBorder::MakeEdgePath(const BorderMetrics& metrics, Edge edge) const
+{
+	EdgePath path;
+
+	const auto Add = [&path](Vector2f outer, Vector2f inner) {
+		float distance = 0.f;
+		if (!path.empty())
+			distance = path.back().distance + (0.5f * (outer + inner - path.back().outer - path.back().inner)).Magnitude();
+		path.push_back({outer, inner, distance});
+	};
+
+	const auto AddHalfCorner = [&](int corner, bool first_half) {
+		const float R = metrics.outer_radii[corner];
+		const Vector2f r = metrics.inner_radii[corner];
+		if (R <= 0.f)
+		{
+			Add(metrics.positions_outer[corner], metrics.positions_inner[corner]);
+			return;
+		}
+		const float begin = (float(corner) + (first_half ? 2.f : 2.5f)) * 0.5f * Math::RMLUI_PI;
+		const int num_points = GetNumPoints(R);
+		for (int i = 0; i < num_points; i++)
+		{
+			const float angle = begin + 0.25f * Math::RMLUI_PI * float(i) / float(num_points - 1);
+			const Vector2f direction(Math::Cos(angle), Math::Sin(angle));
+			const Vector2f center = metrics.positions_circle_center[corner];
+			Add(center + direction * R, r.x > 0.f && r.y > 0.f ? center + direction * r : metrics.positions_inner[corner]);
+		}
+	};
+
+	AddHalfCorner(edge, false);
+	AddHalfCorner((edge + 1) % 4, true);
+	return path;
+}
+
+GeometryBackgroundBorder::EdgePoint GeometryBackgroundBorder::GetPointAlong(const EdgePath& path, float distance)
+{
+	const auto next =
+		std::lower_bound(path.begin(), path.end(), distance, [](const EdgePoint& point, float value) { return point.distance < value; });
+	if (next == path.begin())
+		return path.front();
+	if (next == path.end())
+		return path.back();
+	const EdgePoint& previous = *(next - 1);
+	const float t = (distance - previous.distance) / Math::Max(next->distance - previous.distance, 0.001f);
+	return {Math::Lerp(t, previous.outer, next->outer), Math::Lerp(t, previous.inner, next->inner), distance};
+}
+
+void GeometryBackgroundBorder::DrawEdgeStrip(const EdgePath& path, float distance0, float distance1, float depth0, float depth1,
+	ColourbPremultiplied color)
+{
+	const int offset_vertices = (int)vertices.size();
+	const auto AddPoint = [&](const EdgePoint& point) {
+		DrawPoint(Math::Lerp(depth1, point.outer, point.inner), color);
+		DrawPoint(Math::Lerp(depth0, point.outer, point.inner), color);
+	};
+
+	AddPoint(GetPointAlong(path, distance0));
+	for (const EdgePoint& point : path)
+	{
+		if (point.distance > distance0 && point.distance < distance1)
+			AddPoint(point);
+	}
+	AddPoint(GetPointAlong(path, distance1));
+
+	for (int i = offset_vertices; i + 3 < (int)vertices.size(); i += 2)
+		indices.insert(indices.end(), {i, i + 2, i + 1, i + 1, i + 2, i + 3});
+}
+
+void GeometryBackgroundBorder::DrawDashes(const EdgePath& path, float edge_size, ColourbPremultiplied color)
+{
+	// Start and end with a dash so that the corners are always filled, and stretch the gaps to make them fit.
+	const float length = path.back().distance;
+	const float dash = edge_size * (edge_size < 3.f ? 3.f : 2.f);
+	const int num_gaps = Math::RoundToInteger((length / dash - 1.f) * 0.5f);
+	if (num_gaps < 1)
+	{
+		DrawEdgeStrip(path, 0.f, length, 0.f, 1.f, color);
+		return;
+	}
+	const float step = (length - dash) / float(num_gaps);
+	for (int i = 0; i <= num_gaps; i++)
+		DrawEdgeStrip(path, float(i) * step, float(i) * step + dash, 0.f, 1.f, color);
+}
+
+void GeometryBackgroundBorder::DrawDots(const EdgePath& path, float edge_size, bool close_end, ColourbPremultiplied color)
+{
+	const float length = path.back().distance;
+	const float radius = 0.5f * edge_size;
+	const int num_steps = Math::Max(Math::RoundToInteger(length / (2.f * edge_size)), 1);
+	const int num_points = Math::Clamp(Math::RoundUpToInteger(radius * 2.f) + 6, 8, 32);
+	for (int i = 0; i < num_steps + int(close_end); i++)
+	{
+		const EdgePoint point = GetPointAlong(path, length * float(i) / float(num_steps));
+		const int offset_vertices = (int)vertices.size();
+		for (int j = 0; j < num_points; j++)
+		{
+			const float angle = 2.f * Math::RMLUI_PI * float(j) / float(num_points);
+			DrawPoint(0.5f * (point.outer + point.inner) + Vector2f(Math::Cos(angle), Math::Sin(angle)) * radius, color);
+		}
+		FillBackground(offset_vertices);
+	}
+}
+
 int GeometryBackgroundBorder::GetNumPoints(float R) const
 {
 	return Math::Clamp(3 + Math::RoundToInteger(R / 6.f), 2, 100);

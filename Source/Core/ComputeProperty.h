@@ -44,6 +44,9 @@ const Style::ComputedValues& DefaultComputedValues();
 void InitializeComputeProperty();
 void ShutdownComputeProperty();
 
+// Returns the radius in pixels, or as a negative number in case of percentages, to be resolved by the size of the element.
+float ComputeBorderRadius(const Property* property, float font_size, float document_font_size, float dp_ratio, Vector2f vp_dimensions);
+
 TextShapingContext ComputeTextShapingContext(Element* element);
 
 } // namespace Rml

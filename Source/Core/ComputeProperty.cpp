@@ -263,6 +263,13 @@ String GetFontFaceDescription(const String& font_family, Style::FontStyle style,
 	return CreateString("'%s' [%s]", font_family.c_str(), font_attributes.c_str());
 }
 
+float ComputeBorderRadius(const Property* property, float font_size, float document_font_size, float dp_ratio, Vector2f vp_dimensions)
+{
+	if (property->unit == Unit::PERCENT)
+		return -property->Get<float>();
+	return ComputeLength(property->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions);
+}
+
 TextShapingContext ComputeTextShapingContext(Element* element)
 {
 	const ComputedValues& computed = element->GetComputedValues();

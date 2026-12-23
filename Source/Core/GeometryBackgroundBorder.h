@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../Include/RmlUi/Core/StyleTypes.h"
 #include "../../Include/RmlUi/Core/Types.h"
 #include "../../Include/RmlUi/Core/Vertex.h"
 
@@ -51,6 +52,10 @@ public:
 	/// Generate geometry for the border, defined by the intersection of the outer and inner areas of the border metrics.
 	void DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4]);
 
+	/// Generate geometry for a border where the edges have their own line styles, such as dashed or dotted.
+	void DrawBorder(const BorderMetrics& metrics, EdgeSizes edge_sizes, const ColourbPremultiplied border_colors[4],
+		const Array<Style::BorderStyle, 4>& border_styles);
+
 private:
 	enum Edge { TOP, RIGHT, BOTTOM, LEFT };
 	enum Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT };
@@ -98,6 +103,23 @@ private:
 
 	// Add triangles between the previous corner to another one specified by the index (possibly yet-to-be-drawn).
 	void FillEdge(int index_next_corner);
+
+	// -- Styled border --
+	// Each edge is drawn along a path from the middle of its first corner to the middle of the next one.
+	struct EdgePoint {
+		Vector2f outer;
+		Vector2f inner;
+		float distance; // Measured along the middle of the border, from the start of the edge.
+	};
+	using EdgePath = Vector<EdgePoint>;
+
+	EdgePath MakeEdgePath(const BorderMetrics& metrics, Edge edge) const;
+	static EdgePoint GetPointAlong(const EdgePath& path, float distance);
+
+	// Draw the part of an edge between two distances, and between two depths where zero is the outer and one the inner side of the border.
+	void DrawEdgeStrip(const EdgePath& path, float distance0, float distance1, float depth0, float depth1, ColourbPremultiplied color);
+	void DrawDashes(const EdgePath& path, float edge_size, ColourbPremultiplied color);
+	void DrawDots(const EdgePath& path, float edge_size, bool close_end, ColourbPremultiplied color);
 
 	// -- Tools --
 	int GetNumPoints(float R) const;

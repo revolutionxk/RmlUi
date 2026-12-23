@@ -290,6 +290,10 @@ const Property* ElementStyle::ResolveVariables(const PropertySources& sources, c
 		const Property* property_from_shorthand = substituted_shorthands.GetProperty(id);
 		if (!property_from_shorthand)
 		{
+			// The style of a border is usually left out of its shorthand, fall back to its default value.
+			if (id >= PropertyId::BorderTopStyle && id <= PropertyId::BorderLeftStyle)
+				return StyleSheetSpecification::GetProperty(id)->GetDefaultValue();
+
 			Log::Message(Log::LT_ERROR, "Property '%s' could not be resolved: Pending substitution from a shorthand.",
 				StyleSheetSpecification::GetPropertyName(id).c_str());
 			return nullptr;
@@ -1166,16 +1170,16 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 		break;
 
 	case PropertyId::BorderTopLeftRadius:
-		values.border_top_left_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
+		values.border_top_left_radius(ComputeBorderRadius(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderTopRightRadius:
-		values.border_top_right_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
+		values.border_top_right_radius(ComputeBorderRadius(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderBottomRightRadius:
-		values.border_bottom_right_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
+		values.border_bottom_right_radius(ComputeBorderRadius(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 	case PropertyId::BorderBottomLeftRadius:
-		values.border_bottom_left_radius(ComputeLength(p->GetNumericValue(), font_size, document_font_size, dp_ratio, vp_dimensions));
+		values.border_bottom_left_radius(ComputeBorderRadius(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;
 
 	case PropertyId::Display:
@@ -1417,6 +1421,10 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	case PropertyId::TextShadow:
 	case PropertyId::TextStroke:
 	case PropertyId::MixBlendMode:
+	case PropertyId::BorderTopStyle:
+	case PropertyId::BorderRightStyle:
+	case PropertyId::BorderBottomStyle:
+	case PropertyId::BorderLeftStyle:
 	case PropertyId::BorderImage:
 	case PropertyId::BackgroundImage:
 	case PropertyId::BackgroundClip:

@@ -522,7 +522,18 @@ RenderBox Element::GetRenderBox(BoxArea fill_area, int index)
 	case BoxArea::Auto: RMLUI_ERROR;
 	}
 
-	return RenderBox{inner_size, box.offset, edge_sizes, meta->computed_values.border_radius()};
+	CornerSizes border_radius = meta->computed_values.border_radius();
+	for (float& radius : border_radius)
+	{
+		// Percentages are stored as negative numbers. As we only support circular corners they are always relative to the shortest side.
+		if (radius < 0.f)
+		{
+			const Vector2f border_size = inner_size + Vector2f(edge_sizes[1] + edge_sizes[3], edge_sizes[0] + edge_sizes[2]);
+			radius = Math::Min(radius * -0.01f, 0.5f) * Math::Min(border_size.x, border_size.y);
+		}
+	}
+
+	return RenderBox{inner_size, box.offset, edge_sizes, border_radius};
 }
 
 int Element::GetNumBoxes()
@@ -1940,6 +1951,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::BorderRightColor) ||  //
 		changed_properties.Contains(PropertyId::BorderBottomColor) || //
 		changed_properties.Contains(PropertyId::BorderLeftColor) ||   //
+		changed_properties.Contains(PropertyId::BorderTopStyle) ||    //
+		changed_properties.Contains(PropertyId::BorderRightStyle) ||  //
+		changed_properties.Contains(PropertyId::BorderBottomStyle) || //
+		changed_properties.Contains(PropertyId::BorderLeftStyle) ||   //
 		changed_properties.Contains(PropertyId::BorderImage) ||       //
 		changed_properties.Contains(PropertyId::Opacity))
 	{
