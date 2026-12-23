@@ -161,7 +161,7 @@ enum class PropertyId : uint8_t {
 	FirstCustomId = NumDefinedIds,
 
 	// The maximum number of IDs. This limits the number of possible custom IDs to MaxNumIds - FirstCustomId.
-	MaxNumIds = 128
+	MaxNumIds = 192
 };
 
 enum class MediaQueryId : uint8_t {
