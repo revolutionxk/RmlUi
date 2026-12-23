@@ -1,6 +1,7 @@
 #include "../../Include/RmlUi/Core/Element.h"
 #include "../../Include/RmlUi/Core/Context.h"
 #include "../../Include/RmlUi/Core/Core.h"
+#include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "../../Include/RmlUi/Core/Dictionary.h"
 #include "../../Include/RmlUi/Core/ElementDocument.h"
 #include "../../Include/RmlUi/Core/ElementInstancer.h"
@@ -1980,6 +1981,18 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 	if (changed_properties.Contains(PropertyId::Transition) || HasTransitionLonghand(changed_properties))
 	{
 		dirty_transition = true;
+	}
+
+	if (changed_properties.Contains(PropertyId::SoundIn) || changed_properties.Contains(PropertyId::SoundOut))
+	{
+		const String sound_in = meta->style.GetLocalString(PropertyId::SoundIn);
+		const String sound_out = meta->style.GetLocalString(PropertyId::SoundOut);
+		if (!sound_in.empty() && sound_in != meta->sound_in)
+			GetSystemInterface()->PlaySound(this, sound_in);
+		if (!meta->sound_out.empty() && sound_out != meta->sound_out)
+			GetSystemInterface()->PlaySound(this, meta->sound_out);
+		meta->sound_in = sound_in;
+		meta->sound_out = sound_out;
 	}
 }
 

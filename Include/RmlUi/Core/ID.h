@@ -167,6 +167,8 @@ enum class PropertyId : uint8_t {
 	TransitionDuration,
 	TransitionDelay,
 	TransitionTimingFunction,
+	SoundIn,
+	SoundOut,
 
 	FillImage,
 

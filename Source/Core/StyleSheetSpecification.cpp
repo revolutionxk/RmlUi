@@ -437,6 +437,9 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::TransitionDelay, "transition-delay", "", false, false).AddParser("string");
 	RegisterProperty(PropertyId::TransitionTimingFunction, "transition-timing-function", "", false, false).AddParser("string");
 
+	RegisterProperty(PropertyId::SoundIn, "sound-in", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::SoundOut, "sound-out", "", false, false).AddParser("string");
+
 	RegisterProperty(PropertyId::Order, "order", "0", false, true).AddParser("number");
 	RegisterProperty(PropertyId::AspectRatio, "aspect-ratio", "auto", false, true).AddParser("keyword", "auto").AddParser("ratio").AddParser("number");
 	RegisterProperty(PropertyId::ObjectFit, "object-fit", "fill", false, false).AddParser("keyword", "fill, contain, cover, none, scale-down");

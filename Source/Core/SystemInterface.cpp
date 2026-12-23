@@ -87,6 +87,8 @@ void SystemInterface::ActivateKeyboard(Rml::Vector2f /*caret_position*/, float /
 
 void SystemInterface::DeactivateKeyboard() {}
 
+void SystemInterface::PlaySound(Element* /*element*/, const String& /*sound*/) {}
+
 void SystemInterface::TranslateStyleSheet(String& /*source*/, const String& /*path*/) {}
 
 void SystemInterface::TranslateDeclaration(const String& name, const String& value, Vector<Pair<String, String>>& declarations)

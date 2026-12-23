@@ -7,6 +7,8 @@
 
 namespace Rml {
 
+class Element;
+
 /**
     RmlUi's system interface provides an interface for time, translation, logging, and other system utilities.
 
@@ -60,6 +62,9 @@ public:
 
 	/// Deactivate keyboard (for touchscreen devices).
 	virtual void DeactivateKeyboard();
+
+	/// Called when the sound-in or sound-out property of an element asks for a sound.
+	virtual void PlaySound(Element* element, const String& sound);
 
 	/// Called with the text of every style sheet before it is parsed.
 	virtual void TranslateStyleSheet(String& source, const String& path);
