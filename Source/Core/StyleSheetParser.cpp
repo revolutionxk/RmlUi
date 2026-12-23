@@ -139,7 +139,12 @@ public:
 		properties(properties), specification(specification)
 	{}
 
-	bool Parse(const String& name, const String& value) override { return specification.ParsePropertyDeclaration(properties, name, value); }
+	bool Parse(const String& name, const String& value) override
+	{
+		if (&specification == &StyleSheetSpecification::GetPropertySpecification())
+			return StyleSheetSpecification::ParsePropertyDeclaration(properties, name, value);
+		return specification.ParsePropertyDeclaration(properties, name, value);
+	}
 };
 
 /*

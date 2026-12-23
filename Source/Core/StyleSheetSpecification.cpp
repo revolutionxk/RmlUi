@@ -1,6 +1,8 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
+#include "../../Include/RmlUi/Core/Core.h"
 #include "../../Include/RmlUi/Core/PropertyDefinition.h"
 #include "../../Include/RmlUi/Core/PropertyIdSet.h"
+#include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "IdNameMap.h"
 #include "PropertyParserAnimation.h"
 #include "PropertyParserBoxShadow.h"
@@ -172,7 +174,12 @@ const ShorthandDefinition* StyleSheetSpecification::GetShorthand(ShorthandId id)
 
 bool StyleSheetSpecification::ParsePropertyDeclaration(PropertyDictionary& dictionary, const String& property_name, const String& property_value)
 {
-	return instance->properties.ParsePropertyDeclaration(dictionary, property_name, property_value);
+	Vector<Pair<String, String>> declarations;
+	GetSystemInterface()->TranslateDeclaration(property_name, property_value, declarations);
+	bool result = true;
+	for (const auto& [name, value] : declarations)
+		result &= instance->properties.ParsePropertyDeclaration(dictionary, name, value);
+	return result;
 }
 
 PropertyId StyleSheetSpecification::GetPropertyId(const String& property_name)

@@ -60,6 +60,12 @@ public:
 
 	/// Deactivate keyboard (for touchscreen devices).
 	virtual void DeactivateKeyboard();
+
+	/// Called with the text of every style sheet before it is parsed.
+	virtual void TranslateStyleSheet(String& source, const String& path);
+
+	/// Called with every declaration before it is parsed. The declarations returned are used in its place.
+	virtual void TranslateDeclaration(const String& name, const String& value, Vector<Pair<String, String>>& declarations);
 };
 
 } // namespace Rml

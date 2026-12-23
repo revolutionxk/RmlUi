@@ -1,8 +1,11 @@
 #include "../../Include/RmlUi/Core/StyleSheetContainer.h"
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Context.h"
+#include "../../Include/RmlUi/Core/Core.h"
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/PropertyDictionary.h"
+#include "../../Include/RmlUi/Core/StreamMemory.h"
+#include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "../../Include/RmlUi/Core/StyleSheet.h"
 #include "../../Include/RmlUi/Core/Utilities.h"
 #include "ComputeProperty.h"
@@ -16,8 +19,14 @@ StyleSheetContainer::~StyleSheetContainer() {}
 
 bool StyleSheetContainer::LoadStyleSheetContainer(Stream* stream, int begin_line_number)
 {
+	String source;
+	stream->Read(source, stream->Length());
+	GetSystemInterface()->TranslateStyleSheet(source, stream->GetSourceURL().GetPathedFileName());
+	StreamMemory translated(reinterpret_cast<const byte*>(source.data()), source.size());
+	translated.SetSourceURL(stream->GetSourceURL());
+
 	StyleSheetParser parser;
-	bool result = parser.Parse(media_blocks, stream, begin_line_number);
+	bool result = parser.Parse(media_blocks, &translated, begin_line_number);
 	return result;
 }
 
