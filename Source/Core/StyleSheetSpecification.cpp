@@ -505,6 +505,9 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::Translate, "translate", "none", false, false).AddParser("transform", "translate");
 	RegisterProperty(PropertyId::Rotate, "rotate", "none", false, false).AddParser("transform", "rotate");
 	RegisterProperty(PropertyId::Scale, "scale", "none", false, false).AddParser("transform", "scale");
+
+	RegisterProperty(PropertyId::Content, "content", "normal", false, true).AddParser("string").SetVerbatim();
+
 	// Internationalization properties (internal)
 	RegisterProperty(PropertyId::RmlUi_Language, "-rmlui-language", "", true, true).AddParser("string");
 	RegisterProperty(PropertyId::RmlUi_Direction, "-rmlui-direction", "auto", true, true).AddParser("keyword", "auto, ltr, rtl");

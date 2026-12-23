@@ -28,8 +28,9 @@
 #include "ElementStyle.h"
 #include "EventDispatcher.h"
 #include "EventSpecification.h"
-#include "MotionLonghands.h"
+#include "GeneratedContent.h"
 #include "Layout/LayoutEngine.h"
+#include "MotionLonghands.h"
 #include "PluginRegistry.h"
 #include "Pool.h"
 #include "PropertiesIterator.h"
@@ -1825,6 +1826,12 @@ void Element::OnAttributeChange(const ElementAttributes& changed_attributes)
 	// Any change to the attributes may affect which styles apply to the current element, in particular due to attribute selectors, ID selectors, and
 	// class selectors. This can further affect all siblings or descendants due to sibling or descendant combinators.
 	DirtyDefinition(DirtyNodes::SelfAndSiblings);
+
+	for (const char* generated_tag : {GeneratedContent::Before, GeneratedContent::After})
+	{
+		if (Element* generated = GeneratedContent::Find(this, generated_tag))
+			generated->meta->style.DirtyProperty(PropertyId::Content);
+	}
 }
 
 void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
@@ -2014,6 +2021,9 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 	{
 		dirty_transition = true;
 	}
+
+	if (changed_properties.Contains(PropertyId::Content) && GeneratedContent::IsGeneratedTag(tag))
+		GeneratedContent::Build(this);
 
 	if (changed_properties.Contains(PropertyId::SoundIn) || changed_properties.Contains(PropertyId::SoundOut))
 	{
@@ -2435,13 +2445,27 @@ void Element::BuildLocalStackingContext()
 
 void Element::AddChildrenToStackingContext(Vector<StackingContextChild>& stacking_children)
 {
-	bool is_flex_container = (GetDisplay() == Style::Display::Flex);
+	const Style::Display display = GetDisplay();
+	const bool is_flex_container = (display == Style::Display::Flex || display == Style::Display::Grid);
+	Element* before = GeneratedContent::Find(this, GeneratedContent::Before);
+	Element* after = GeneratedContent::Find(this, GeneratedContent::After);
+
+	const auto AddRange = [&](int begin, int end, bool is_non_dom_element) {
+		for (int i = begin; i < end; ++i)
+		{
+			if (children[i].get() != before && children[i].get() != after)
+				children[i]->AddToStackingContext(stacking_children, is_flex_container, is_non_dom_element);
+		}
+	};
+
 	const int num_children = (int)children.size();
-	for (int i = 0; i < num_children; ++i)
-	{
-		const bool is_non_dom_element = (i >= num_children - num_non_dom_children);
-		children[i]->AddToStackingContext(stacking_children, is_flex_container, is_non_dom_element);
-	}
+	const int num_dom_children = num_children - num_non_dom_children;
+	if (before)
+		before->AddToStackingContext(stacking_children, is_flex_container, false);
+	AddRange(0, num_dom_children, false);
+	if (after)
+		after->AddToStackingContext(stacking_children, is_flex_container, false);
+	AddRange(num_dom_children, num_children, true);
 }
 
 void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_children, bool is_flex_item, bool is_non_dom_element)
@@ -2577,6 +2601,30 @@ void Element::DirtyDefinition(DirtyNodes dirty_nodes)
 	}
 }
 
+void Element::UpdateGeneratedElements()
+{
+	if (tag == "#text" || GeneratedContent::IsGeneratedTag(tag))
+		return;
+
+	const StyleSheet* style_sheet = GetStyleSheet();
+	for (const String generated_tag : {GeneratedContent::Before, GeneratedContent::After})
+	{
+		Element* generated = GeneratedContent::Find(this, generated_tag);
+		const bool wanted = (style_sheet && style_sheet->GeneratesContent(this, generated_tag) && !IsReplaced());
+		if (wanted == (generated != nullptr))
+			continue;
+
+		if (generated)
+			RemoveChild(generated);
+		else if (ElementPtr element = Factory::InstanceElement(this, "*", generated_tag, XMLAttributes()))
+			AppendChild(std::move(element), false);
+
+		// The generated elements are not part of the DOM, so there is no need to go through the definitions of this element again.
+		dirty_definition = false;
+		DirtyLayout();
+	}
+}
+
 void Element::UpdateDefinition()
 {
 	if (dirty_definition)
@@ -2589,6 +2637,7 @@ void Element::UpdateDefinition()
 		dirty_child_definitions = true;
 
 		GetStyle()->UpdateDefinition();
+		UpdateGeneratedElements();
 	}
 
 	if (dirty_child_definitions)

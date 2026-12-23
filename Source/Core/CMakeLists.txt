@@ -131,6 +131,8 @@ add_library(rmlui_core
 	LogDefault.cpp
 	LogDefault.h
 	Math.cpp
+	GeneratedContent.cpp
+	GeneratedContent.h
 	Memory.cpp
 	Memory.h
 	MeshUtilities.cpp

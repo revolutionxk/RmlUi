@@ -326,9 +326,13 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	}
 	case ParsePropertyResult::Error:
 	{
-		return false;
+		if (!property_definition->IsVerbatim())
+			return false;
 	}
+	break;
 	}
+	if (property_definition->IsVerbatim())
+		property_values = {StringUtilities::StripWhitespace(property_value)};
 	RMLUI_ASSERT(!property_values.empty());
 
 	Property new_property;

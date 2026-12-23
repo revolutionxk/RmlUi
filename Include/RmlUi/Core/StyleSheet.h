@@ -50,6 +50,9 @@ public:
 	/// subobjects around.
 	const Sprite* GetSprite(const String& name) const;
 
+	/// Returns true if the given element should generate content for the '::before' or '::after' selector.
+	bool GeneratesContent(const Element* element, const String& generated_tag) const;
+
 	/// Returns the compiled element definition for a given element and its hierarchy.
 	SharedPtr<const ElementDefinition> GetElementDefinition(const Element* element) const;
 

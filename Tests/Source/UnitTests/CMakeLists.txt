@@ -20,6 +20,7 @@ add_executable(${TARGET_NAME}
 	EventListener.cpp
 	Filter.cpp
 	FlexFormatting.cpp
+	GeneratedContent.cpp
 	Layout.cpp
 	Localization.cpp
 	main.cpp

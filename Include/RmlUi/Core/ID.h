@@ -188,6 +188,7 @@ enum class PropertyId : uint8_t {
 	NavDown,
 	NavLeft,
 
+	Content,
 
 	BorderTopStyle,
 	BorderRightStyle,

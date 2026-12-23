@@ -366,6 +366,12 @@ bool StyleSheetNode::IsApplicable(const Element* element, const Element* scope) 
 	return true;
 }
 
+bool StyleSheetNode::IsApplicableToOrigin(const Element* origin) const
+{
+	RMLUI_ASSERT(parent && selector.combinator == SelectorCombinator::Child);
+	return !parent->parent || (parent->Match(origin, nullptr) && parent->TraverseMatch(origin, nullptr));
+}
+
 void StyleSheetNode::CalculateAndSetSpecificity()
 {
 	// First calculate the specificity of this node alone.

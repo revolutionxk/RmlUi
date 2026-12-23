@@ -1,6 +1,5 @@
 #include "../../Include/RmlUi/Core/PropertyDefinition.h"
 #include "../../Include/RmlUi/Core/Log.h"
-#include "../../Include/RmlUi/Core/StringUtilities.h"
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 
 namespace Rml {
@@ -73,22 +72,19 @@ PropertyDefinition& PropertyDefinition::AddParser(const String& parser_name, con
 	return *this;
 }
 
+PropertyDefinition& PropertyDefinition::SetVerbatim()
+{
+	verbatim = true;
+	return *this;
+}
+
+bool PropertyDefinition::IsVerbatim() const
+{
+	return verbatim;
+}
+
 bool PropertyDefinition::ParseValue(Property& property, const String& value) const
 {
-	if (value.size() == 12 && StringUtilities::ToLower(value) == "currentcolor")
-	{
-		const PropertyParser* color_parser = StyleSheetSpecification::GetParser("color");
-		for (const ParserState& state : parsers)
-		{
-			if (state.parser == color_parser)
-			{
-				property = Property(String("currentcolor"), Unit::VAR_EXPRESSION);
-				property.definition = this;
-				return true;
-			}
-		}
-	}
-
 	for (size_t i = 0; i < parsers.size(); i++)
 	{
 		if (parsers[i].parser->ParseValue(property, value, parsers[i].parameters))

@@ -1425,6 +1425,35 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	case PropertyId::TextShadow:
 	case PropertyId::TextStroke:
 	case PropertyId::MixBlendMode:
+	case PropertyId::OutlineWidth:
+	case PropertyId::OutlineColor:
+	case PropertyId::OutlineOffset:
+	case PropertyId::Order:
+	case PropertyId::AspectRatio:
+	case PropertyId::ObjectFit:
+	case PropertyId::ImageRendering:
+	case PropertyId::BackgroundSize:
+	case PropertyId::BackgroundPosition:
+	case PropertyId::BackgroundRepeat:
+	case PropertyId::BackgroundTint:
+	case PropertyId::MaskSize:
+	case PropertyId::MaskPosition:
+	case PropertyId::MaskRepeat:
+	case PropertyId::AnimationName:
+	case PropertyId::AnimationDuration:
+	case PropertyId::AnimationDelay:
+	case PropertyId::AnimationTimingFunction:
+	case PropertyId::AnimationIterationCount:
+	case PropertyId::AnimationDirection:
+	case PropertyId::AnimationFillMode:
+	case PropertyId::AnimationPlayState:
+	case PropertyId::TransitionProperty:
+	case PropertyId::TransitionDuration:
+	case PropertyId::TransitionDelay:
+	case PropertyId::TransitionTimingFunction:
+	case PropertyId::SoundIn:
+	case PropertyId::SoundOut:
+	case PropertyId::Content:
 	case PropertyId::BorderTopStyle:
 	case PropertyId::BorderRightStyle:
 	case PropertyId::BorderBottomStyle:

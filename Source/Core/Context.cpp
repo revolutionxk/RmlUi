@@ -13,6 +13,7 @@
 #include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "DataModel.h"
 #include "EventDispatcher.h"
+#include "GeneratedContent.h"
 #include "PluginRegistry.h"
 #include "ScrollController.h"
 #include "StreamFile.h"
@@ -1462,6 +1463,9 @@ Element* Context::GetElementAtPoint(Vector2f point, const Element* ignore_elemen
 		}
 	}
 
+	// Text and generated content act as a part of the element they belong to.
+	while (within_element && (element->GetTagName() == "#text" || GeneratedContent::IsGeneratedTag(element->GetTagName())))
+		element = element->GetParentNode();
 	if (within_element)
 		return element;
 

@@ -12,6 +12,7 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "ComputeProperty.h"
 #include "ControlledLifetimeResource.h"
+#include "GeneratedContent.h"
 #include "StyleSheetFactory.h"
 #include "StyleSheetNode.h"
 #include <algorithm>
@@ -1075,6 +1076,31 @@ void StyleSheetParser::ReadProperties(AbstractPropertyParser& property_parser)
 	}
 }
 
+static bool IsCombinator(char character)
+{
+	return character == ' ' || character == '>' || character == '+' || character == '~';
+}
+
+// Looks for '::before' or '::after' at the given index, including the older syntax with a single colon.
+static String FindGeneratedElement(const String& rule, size_t index, size_t& out_end_index)
+{
+	if (index >= rule.size() || rule[index] != ':')
+		return {};
+	const size_t name_index = index + (rule.compare(index, 2, "::") == 0 ? 2 : 1);
+	for (const String tag : {GeneratedContent::Before, GeneratedContent::After})
+	{
+		const size_t name_length = tag.size() - 2;
+		const size_t end_index = name_index + name_length;
+		if (rule.compare(name_index, name_length, tag, 2, name_length) == 0 &&
+			(end_index == rule.size() || rule[end_index] == ' ' || rule[end_index] == ':'))
+		{
+			out_end_index = end_index;
+			return tag;
+		}
+	}
+	return {};
+}
+
 StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const String& rule, const PropertyDictionary& properties,
 	int rule_specificity)
 {
@@ -1101,9 +1127,30 @@ StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const S
 				break;
 		}
 
+		// Generated elements are children of the element they are declared on, thus we submit them as their own node.
+		size_t generated_end = 0;
+		const String generated_tag = FindGeneratedElement(rule, index, generated_end);
+		if (!generated_tag.empty())
+		{
+			if (index > 0 && IsCombinator(rule[index - 1]))
+			{
+				leaf_node = leaf_node->GetOrCreateChildNode(std::move(selector));
+				selector = CompoundSelector();
+			}
+			selector.tag = generated_tag;
+			selector.combinator = SelectorCombinator::Child;
+			leaf_node = leaf_node->GetOrCreateChildNode(std::move(selector));
+			index = generated_end;
+			continue;
+		}
+
 		// Determine the node's requirements.
+		const size_t begin_index = index;
 		while (index < rule.size())
 		{
+			if (index > begin_index && !FindGeneratedElement(rule, index, generated_end).empty())
+				break;
+
 			size_t start_index = index;
 			size_t end_index = index + 1;
 
@@ -1178,8 +1225,7 @@ StyleSheetNode* StyleSheetParser::ImportProperties(StyleSheetNode* node, const S
 			index = end_index;
 
 			// If we reached a combinator then we submit the current node and start fresh with a new node.
-			static const String combinators(" >+~");
-			if (combinators.find(rule[index]) != String::npos)
+			if (index < rule.size() && IsCombinator(rule[index]))
 				break;
 		}
 

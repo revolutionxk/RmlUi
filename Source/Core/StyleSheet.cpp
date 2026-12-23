@@ -6,6 +6,7 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "ElementDefinition.h"
 #include "ElementStyle.h"
+#include "GeneratedContent.h"
 #include "StyleSheetNode.h"
 #include <algorithm>
 
@@ -162,6 +163,22 @@ const Sprite* StyleSheet::GetSprite(const String& name) const
 	return spritesheet_list.GetSprite(name);
 }
 
+bool StyleSheet::GeneratesContent(const Element* element, const String& generated_tag) const
+{
+	const auto it_nodes = styled_node_index.tags.find(Hash<String>()(generated_tag));
+	if (it_nodes == styled_node_index.tags.end())
+		return false;
+
+	const Property* content = nullptr;
+	for (const StyleSheetNode* node : it_nodes->second)
+	{
+		const Property* property = node->GetProperties().GetProperty(PropertyId::Content);
+		if (property && (!content || property->specificity >= content->specificity) && node->IsApplicableToOrigin(element))
+			content = property;
+	}
+	return content && (content->unit != Unit::STRING || GeneratedContent::GeneratesElement(content->Get<String>()));
+}
+
 SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Element* element) const
 {
 	RMLUI_ASSERT_NONRECURSIVE;
@@ -205,11 +222,14 @@ SharedPtr<const ElementDefinition> StyleSheet::GetElementDefinition(const Elemen
 
 	AddApplicableNodes(styled_node_index.tags, tag);
 
-	// Also check all remaining nodes that don't contain any indexed requirements.
-	for (const StyleSheetNode* node : styled_node_index.other)
+	// Also check all remaining nodes that don't contain any indexed requirements. Generated elements can only be matched by their tag.
+	if (!GeneratedContent::IsGeneratedTag(tag))
 	{
-		if (node->IsApplicable(element, nullptr))
-			applicable_nodes.push_back(node);
+		for (const StyleSheetNode* node : styled_node_index.other)
+		{
+			if (node->IsApplicable(element, nullptr))
+				applicable_nodes.push_back(node);
+		}
 	}
 
 	// If this element definition won't actually store any information, don't bother with it.

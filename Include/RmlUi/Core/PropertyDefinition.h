@@ -22,6 +22,10 @@ public:
 	/// Set target for relative units when resolving sizes such as percentages.
 	PropertyDefinition& SetRelativeTarget(RelativeTarget relative_target);
 
+	/// Keep the declared value as written when it is passed to the parsers, including its quotes.
+	PropertyDefinition& SetVerbatim();
+	bool IsVerbatim() const;
+
 	/// Called when parsing a RCSS declaration.
 	/// @param property[out] The property to set the parsed value onto.
 	/// @param value[in] The raw value defined for this property.
@@ -63,6 +67,7 @@ private:
 	Vector<ParserState> parsers;
 
 	RelativeTarget relative_target;
+	bool verbatim = false;
 };
 
 } // namespace Rml

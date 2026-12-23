@@ -35,7 +35,7 @@ namespace Style {
 			left_type(LengthPercentageAuto::Auto), z_index_type(NumberAuto::Auto)
 		{}
 
-		Display display : 4;
+		Display display : 5;
 		Position position : 2;
 
 		Float float_ : 2;
