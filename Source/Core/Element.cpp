@@ -16,6 +16,7 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "../../Include/RmlUi/Core/TransformPrimitive.h"
+#include "ClipPath.h"
 #include "Clock.h"
 #include "ComputeProperty.h"
 #include "DataModel.h"
@@ -561,6 +562,13 @@ bool Element::IsReplaced()
 bool Element::IsPointWithinElement(const Vector2f point)
 {
 	const Vector2f position = GetAbsoluteOffset(BoxArea::Border);
+
+	if (meta->computed_values.has_clip_path())
+	{
+		const ClipPath::Polygon clip_path = ClipPath::Resolve(this);
+		if (!clip_path.empty() && !ClipPath::Contains(clip_path, point - position))
+			return false;
+	}
 
 	for (int i = 0; i < GetNumBoxes(); ++i)
 	{
@@ -1936,7 +1944,9 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::BoxShadow) ||       //
 		changed_properties.Contains(PropertyId::OutlineWidth) ||    //
 		changed_properties.Contains(PropertyId::OutlineColor) ||    //
-		changed_properties.Contains(PropertyId::OutlineOffset))     //
+		changed_properties.Contains(PropertyId::OutlineOffset) ||   //
+		changed_properties.Contains(PropertyId::BackgroundClip) ||  //
+		changed_properties.Contains(PropertyId::ClipPath))          //
 	{
 		meta->background_border.DirtyBackground();
 	}

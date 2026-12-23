@@ -132,8 +132,23 @@ bool ElementUtilities::GetClippingRegion(Element* element, Rectanglei& out_clip_
 
 	Rectanglef clip_region = Rectanglef::MakeInvalid();
 
+	const auto AddClipPath = [out_clip_mask_list](Element* clipped_element) {
+		if (!out_clip_mask_list || !clipped_element->GetComputedValues().has_clip_path())
+			return;
+		Geometry* geometry = clipped_element->GetElementBackgroundBorder()->GetClipPathGeometry(clipped_element);
+		const TransformState* transform_state = clipped_element->GetTransformState();
+		const ClipMaskOperation operation = (out_clip_mask_list->empty() ? ClipMaskOperation::Set : ClipMaskOperation::Intersect);
+		if (*geometry)
+			out_clip_mask_list->push_back(ClipMaskGeometry{operation, geometry, clipped_element->GetAbsoluteOffset(BoxArea::Border).Round(),
+				transform_state ? transform_state->GetTransform() : nullptr});
+	};
+	if (!force_clip_self)
+		AddClipPath(element);
+
 	while (clipping_element)
 	{
+		AddClipPath(clipping_element);
+
 		const bool force_clip_current_element = (force_clip_self && clipping_element == element);
 		const ComputedValues& clip_computed = clipping_element->GetComputedValues();
 		const bool clip_enabled = (clip_computed.overflow_x() != Style::Overflow::Visible || clip_computed.overflow_y() != Style::Overflow::Visible);

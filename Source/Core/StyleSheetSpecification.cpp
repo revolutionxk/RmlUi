@@ -489,6 +489,7 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::BackgroundOrigin, "background-origin", "padding-box", false, false).AddParser("string");
 	RegisterProperty(PropertyId::BackgroundBlendMode, "background-blend-mode", "normal", false, false).AddParser("string");
 	RegisterProperty(PropertyId::MaskMode, "mask-mode", "match-source", false, false).AddParser("keyword", "match-source, alpha, luminance");
+	RegisterProperty(PropertyId::ClipPath, "clip-path", "none", false, false).AddParser("string");
 
 	RegisterProperty(PropertyId::TextDecorationColor, "text-decoration-color", "auto", true, false).AddParser("keyword", "auto").AddParser("color");
 	RegisterProperty(PropertyId::TextDecorationStyle, "text-decoration-style", "solid", true, false).AddParser("keyword", "solid, double, dotted, dashed, wavy");

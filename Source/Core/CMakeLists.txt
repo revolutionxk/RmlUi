@@ -9,6 +9,8 @@ add_library(rmlui_core
 	BoxShadowHash.h
 	CallbackTexture.cpp
 	Clock.cpp
+	ClipPath.cpp
+	ClipPath.h
 	Clock.h
 	CompiledFilterShader.cpp
 	ComputedValues.cpp

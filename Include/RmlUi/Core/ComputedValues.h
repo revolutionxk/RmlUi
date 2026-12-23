@@ -137,7 +137,8 @@ namespace Style {
 
 			vertical_align_type(VerticalAlign::Baseline), drag(Drag::None), tab_index(TabIndex::None), overscroll_behavior(OverscrollBehavior::Auto),
 
-			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), text_overflow(TextOverflow::Clip)
+			has_mask_image(false), has_filter(false), has_backdrop_filter(false), has_box_shadow(false), has_clip_path(false),
+			text_overflow(TextOverflow::Clip)
 		{}
 
 		LengthPercentage::Type min_width_type : 1, max_width_type : 1;
@@ -159,6 +160,7 @@ namespace Style {
 		bool has_filter : 1;
 		bool has_backdrop_filter : 1;
 		bool has_box_shadow : 1;
+		bool has_clip_path : 1;
 
 		TextOverflow text_overflow : 2;
 
@@ -294,6 +296,7 @@ namespace Style {
 		bool              has_filter()                 const { return rare.has_filter; }
 		bool              has_backdrop_filter()        const { return rare.has_backdrop_filter; }
 		bool              has_box_shadow()             const { return rare.has_box_shadow; }
+		bool              has_clip_path()             const { return rare.has_clip_path; }
 
 		// -- Assignment --
 		// Common
@@ -382,6 +385,7 @@ namespace Style {
 		void has_filter                (bool value)              { rare.has_filter                 = value; }
 		void has_backdrop_filter       (bool value)              { rare.has_backdrop_filter        = value; }
 		void has_box_shadow            (bool value)              { rare.has_box_shadow             = value; }
+		void has_clip_path            (bool value)              { rare.has_clip_path             = value; }
 
 		// clang-format on
 

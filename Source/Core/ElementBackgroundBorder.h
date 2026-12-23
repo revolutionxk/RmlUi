@@ -18,9 +18,11 @@ public:
 	void DirtyBorder();
 
 	Geometry* GetClipGeometry(Element* element, BoxArea clip_area);
+	/// Returns the geometry of the 'clip-path' property, which is empty if the element is not clipped by any shape.
+	Geometry* GetClipPathGeometry(Element* element);
 
 private:
-	enum class BackgroundType { BackgroundBorder, BoxShadowAndBackgroundBorder, ClipBorder, ClipPadding, ClipContent, Count };
+	enum class BackgroundType { BackgroundBorder, BoxShadowAndBackgroundBorder, ClipBorder, ClipPadding, ClipContent, ClipPath, Count };
 	struct Background {
 		Geometry geometry;
 		Texture texture;

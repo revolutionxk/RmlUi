@@ -8,6 +8,7 @@
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/RenderManager.h"
 #include "BoxShadowCache.h"
+#include "ClipPath.h"
 #include "ElementStyle.h"
 #include "GeometryBackgroundBorder.h"
 #include "GeometryBoxShadow.h"
@@ -237,6 +238,20 @@ Geometry* ElementBackgroundBorder::GetClipGeometry(Element* element, BoxArea cli
 		geometry = render_manager->MakeGeometry(std::move(mesh));
 	}
 
+	return &geometry;
+}
+
+Geometry* ElementBackgroundBorder::GetClipPathGeometry(Element* element)
+{
+	RenderManager* render_manager = element->GetRenderManager();
+	Geometry& geometry = GetOrCreateBackground(BackgroundType::ClipPath).geometry;
+	if (render_manager && !geometry)
+	{
+		Mesh mesh = geometry.Release(Geometry::ReleaseMode::ClearMesh);
+		ClipPath::GenerateMesh(mesh, ClipPath::Resolve(element));
+		if (!mesh.indices.empty())
+			geometry = render_manager->MakeGeometry(std::move(mesh));
+	}
 	return &geometry;
 }
 

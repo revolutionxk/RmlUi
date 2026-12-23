@@ -200,6 +200,7 @@ enum class PropertyId : uint8_t {
 	BackgroundOrigin,
 	BackgroundBlendMode,
 	MaskMode,
+	ClipPath,
 
 	TextDecorationColor,
 	TextDecorationStyle,

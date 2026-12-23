@@ -1385,6 +1385,10 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 		values.has_box_shadow(p->unit == Unit::BOXSHADOWLIST && p->value.GetType() == Variant::BOXSHADOWLIST && !p->value.GetReference<BoxShadowList>().empty());
 		break;
 
+	case PropertyId::ClipPath:
+		values.has_clip_path(p->unit == Unit::STRING && p->Get<String>() != "none");
+		break;
+
 	case PropertyId::FlexBasis:
 		values.flex_basis(ComputeLengthPercentageAuto(p, font_size, document_font_size, dp_ratio, vp_dimensions));
 		break;

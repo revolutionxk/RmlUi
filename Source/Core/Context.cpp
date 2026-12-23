@@ -1454,6 +1454,12 @@ Element* Context::GetElementAtPoint(Vector2f point, const Element* ignore_elemen
 		Rectanglei clip_region;
 		if (ElementUtilities::GetClippingRegion(element, clip_region))
 			within_element = clip_region.Contains(Vector2i(point));
+
+		for (Element* ancestor = element->GetOffsetParent(); within_element && ancestor; ancestor = ancestor->GetOffsetParent())
+		{
+			if (ancestor->GetComputedValues().has_clip_path())
+				within_element = ancestor->IsPointWithinElement(point);
+		}
 	}
 
 	if (within_element)
