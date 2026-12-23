@@ -78,6 +78,7 @@ void ElementImage::EnsureSourceLoaded()
 void ElementImage::OnRender()
 {
 	// Regenerate the geometry if required (this will be set if 'rect' changes but does not result in a resize).
+	EnsureSourceLoaded();
 	if (geometry_dirty)
 		GenerateGeometry();
 
