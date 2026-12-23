@@ -442,6 +442,14 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::ObjectFit, "object-fit", "fill", false, false).AddParser("keyword", "fill, contain, cover, none, scale-down");
 	RegisterProperty(PropertyId::ImageRendering, "image-rendering", "auto", true, false).AddParser("keyword", "auto, pixelated");
 
+	RegisterProperty(PropertyId::BackgroundSize, "background-size", "auto", false, false).AddParser("string");
+	RegisterProperty(PropertyId::BackgroundPosition, "background-position", "0% 0%", false, false).AddParser("string");
+	RegisterProperty(PropertyId::BackgroundRepeat, "background-repeat", "repeat", false, false).AddParser("string");
+	RegisterProperty(PropertyId::BackgroundTint, "background-tint", "white", false, false).AddParser("color");
+	RegisterProperty(PropertyId::MaskSize, "mask-size", "auto", false, false).AddParser("string");
+	RegisterProperty(PropertyId::MaskPosition, "mask-position", "0% 0%", false, false).AddParser("string");
+	RegisterProperty(PropertyId::MaskRepeat, "mask-repeat", "repeat", false, false).AddParser("string");
+
 	// Rare properties (not added to computed values)
 	RegisterProperty(PropertyId::FillImage, "fill-image", "", false, false).AddParser("string");
 

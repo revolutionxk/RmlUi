@@ -1957,7 +1957,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		font_changed ||                                     //
 		changed_properties.Contains(PropertyId::Opacity) || //
 		changed_properties.Contains(PropertyId::Color) ||   //
-		changed_properties.Contains(PropertyId::ImageColor))
+		changed_properties.Contains(PropertyId::ImageColor) || changed_properties.Contains(PropertyId::BackgroundSize) ||
+		changed_properties.Contains(PropertyId::BackgroundPosition) || changed_properties.Contains(PropertyId::BackgroundRepeat) ||
+		changed_properties.Contains(PropertyId::BackgroundTint) || changed_properties.Contains(PropertyId::MaskSize) ||
+		changed_properties.Contains(PropertyId::MaskPosition) || changed_properties.Contains(PropertyId::MaskRepeat))
 	{
 		meta->effects.DirtyEffectsData();
 	}
