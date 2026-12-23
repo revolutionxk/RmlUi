@@ -309,6 +309,17 @@ const Property* ElementStyle::ResolveVariables(const PropertySources& sources, c
 		return &property_storage;
 	}
 
+	if (property->value.GetType() == Variant::STRING && property->value.GetReference<String>() == "inherit")
+	{
+		Element* parent = sources.element->GetParentNode();
+		const Property* inherited = (parent ? parent->GetStyle()->GetProperty(id) : nullptr);
+		if (inherited)
+			property_storage = *inherited;
+		else if (const PropertyDefinition* definition = StyleSheetSpecification::GetProperty(id))
+			property_storage = *definition->GetDefaultValue();
+		return &property_storage;
+	}
+
 	String substitution_result;
 	SmallUnorderedSet<String> cycle_chain;
 	if (!SubstituteVariables(sources, property->Get<String>(), variable_dependencies, cycle_chain, substitution_result))

@@ -250,12 +250,42 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	return false;
 }
 
+static bool IsWideKeyword(const String& value)
+{
+	return value == "inherit" || value == "initial" || value == "unset" || value == "revert";
+}
+
+static void SetWideKeyword(PropertyDictionary& dictionary, const PropertyDefinition& definition, const String& keyword)
+{
+	if (keyword == "inherit" || (keyword != "initial" && definition.IsInherited()))
+		dictionary.SetProperty(definition.GetId(), Property{String("inherit"), Unit::VAR_EXPRESSION});
+	else
+		dictionary.SetProperty(definition.GetId(), *definition.GetDefaultValue());
+}
+
+static void SetWideKeyword(PropertyDictionary& dictionary, const ShorthandDefinition& definition, const String& keyword)
+{
+	for (const ShorthandItem& item : definition.items)
+	{
+		if (item.type == ShorthandItemType::Property)
+			SetWideKeyword(dictionary, *item.property_definition, keyword);
+		else if (item.type == ShorthandItemType::Shorthand)
+			SetWideKeyword(dictionary, *item.shorthand_definition, keyword);
+	}
+}
+
 bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& dictionary, PropertyId property_id, const String& property_value) const
 {
 	// Parse as a single property.
 	const PropertyDefinition* property_definition = GetProperty(property_id);
 	if (!property_definition)
 		return false;
+
+	if (IsWideKeyword(property_value))
+	{
+		SetWideKeyword(dictionary, *property_definition, property_value);
+		return true;
+	}
 
 	StringList property_values;
 	switch (ParsePropertyValues(property_values, property_value, SplitOption::None))
@@ -286,6 +316,12 @@ bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictio
 	const ShorthandDefinition* shorthand_definition = GetShorthand(shorthand_id);
 	if (!shorthand_definition)
 		return false;
+
+	if (IsWideKeyword(property_value))
+	{
+		SetWideKeyword(dictionary, *shorthand_definition, property_value);
+		return true;
+	}
 
 	const SplitOption split_option =
 		(shorthand_definition->type == ShorthandType::RecursiveCommaSeparated ? SplitOption::Comma : SplitOption::Whitespace);
