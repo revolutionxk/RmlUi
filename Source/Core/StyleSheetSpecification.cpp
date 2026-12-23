@@ -415,6 +415,8 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::BackdropFilter, "backdrop-filter", "", false, false).AddParser("filter");
 
 	RegisterProperty(PropertyId::BoxShadow, "box-shadow", "none", false, false).AddParser("box_shadow");
+	RegisterProperty(PropertyId::TextShadow, "text-shadow", "none", true, false).AddParser("string");
+	RegisterProperty(PropertyId::TextStroke, "text-stroke", "none", true, false).AddParser("string");
 	RegisterProperty(PropertyId::MixBlendMode, "mix-blend-mode", "", false, false).AddParser("filter");
 
 	RegisterProperty(PropertyId::OutlineWidth, "outline-width", "0px", false, false).AddParser("length");

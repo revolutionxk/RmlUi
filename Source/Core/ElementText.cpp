@@ -8,6 +8,8 @@
 #include "../../Include/RmlUi/Core/MeshUtilities.h"
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/Property.h"
+#include "../../Include/RmlUi/Core/PropertyParser.h"
+#include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "../../Include/RmlUi/Core/RenderManager.h"
 #include "../../Include/RmlUi/Core/TextShapingContext.h"
 #include "ComputeProperty.h"
@@ -404,7 +406,8 @@ void ElementText::OnPropertyChange(const PropertyIdSet& changed_properties)
 		font_handle_version = 0;
 	}
 
-	if (changed_properties.Contains(PropertyId::FontEffect))
+	if (changed_properties.Contains(PropertyId::FontEffect) || changed_properties.Contains(PropertyId::TextShadow) ||
+		changed_properties.Contains(PropertyId::TextStroke))
 	{
 		font_effects_dirty = true;
 	}
@@ -445,6 +448,54 @@ void ElementText::GetRML(String& content)
 	content += StringUtilities::EncodeRml(text);
 }
 
+static String GetTextEffect(const String& declaration, bool is_stroke, Element* element)
+{
+	StringList words;
+	StringUtilities::ExpandString(words, declaration, ' ', '(', ')', true);
+
+	Array<int, 3> lengths = {};
+	size_t num_lengths = 0;
+	String color = "black";
+	for (const String& word : words)
+	{
+		Property property;
+		if (num_lengths < lengths.size() && StyleSheetSpecification::GetParser("length")->ParseValue(property, word, {}))
+			lengths[num_lengths++] = Math::RoundToInteger(element->ResolveLength(property.GetNumericValue()));
+		else
+			color = word;
+	}
+
+	if (is_stroke)
+		return CreateString("outline(%dpx %s)", Math::Max(lengths[0], 1), color.c_str());
+	if (lengths[2] <= 0)
+		return CreateString("shadow(%dpx %dpx %s)", lengths[0], lengths[1], color.c_str());
+	return CreateString("glow(0px %dpx %dpx %dpx %s)", lengths[2], lengths[0], lengths[1], color.c_str());
+}
+
+static void AddTextEffects(FontEffectList& effects, PropertyId id, Element* element)
+{
+	const Property* property = element->GetProperty(id);
+	if (!property || property->value.GetType() != Variant::STRING || property->value.GetReference<String>() == "none")
+		return;
+
+	StringList declarations;
+	StringUtilities::ExpandString(declarations, property->value.GetReference<String>(), ',', '(', ')');
+	for (const String& declaration : declarations)
+	{
+		static UnorderedMap<String, FontEffectsPtr> known_effects;
+		const String effect = GetTextEffect(declaration, id == PropertyId::TextStroke, element);
+		auto it = known_effects.find(effect);
+		if (it == known_effects.end())
+		{
+			Property parsed;
+			const bool is_valid = StyleSheetSpecification::GetParser("font_effect")->ParseValue(parsed, effect, {});
+			it = known_effects.emplace(effect, is_valid ? parsed.Get<FontEffectsPtr>() : FontEffectsPtr{}).first;
+		}
+		if (it->second)
+			effects.insert(effects.end(), it->second->list.begin(), it->second->list.end());
+	}
+}
+
 bool ElementText::UpdateFontEffects()
 {
 	RMLUI_ZoneScoped;
@@ -454,15 +505,19 @@ bool ElementText::UpdateFontEffects()
 
 	font_effects_dirty = false;
 
-	static const FontEffectList empty_font_effects;
+	FontEffectList text_effects;
+	AddTextEffects(text_effects, PropertyId::TextShadow, this);
+	AddTextEffects(text_effects, PropertyId::TextStroke, this);
 
 	// Fetch the font-effect for this text element
-	const FontEffectList* font_effects = &empty_font_effects;
+	const FontEffectList* font_effects = &text_effects;
 	if (GetComputedValues().has_font_effect())
 	{
 		if (const Property* p = GetProperty(PropertyId::FontEffect))
 			if (FontEffectsPtr effects = p->Get<FontEffectsPtr>())
-				font_effects = &effects->list;
+			{
+				text_effects.insert(text_effects.end(), effects->list.begin(), effects->list.end());
+			}
 	}
 
 	// Request a font layer configuration to match this set of effects. If this is different from

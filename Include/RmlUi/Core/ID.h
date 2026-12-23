@@ -138,6 +138,8 @@ enum class PropertyId : uint8_t {
 	Filter,
 	BackdropFilter,
 	BoxShadow,
+	TextShadow,
+	TextStroke,
 	MixBlendMode,
 	OutlineWidth,
 	OutlineColor,
