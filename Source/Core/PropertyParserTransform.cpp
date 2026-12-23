@@ -12,8 +12,34 @@ PropertyParserTransform::PropertyParserTransform() :
 
 PropertyParserTransform::~PropertyParserTransform() {}
 
-bool PropertyParserTransform::ParseValue(Property& property, const String& value, const ParameterMap& /*parameters*/) const
+// Writes the value of the 'translate', 'rotate', and 'scale' properties as the equivalent transform function.
+static String MakeTransformFunction(const String& name, const String& value)
 {
+	StringList words;
+	StringUtilities::ExpandString(words, value, ' ', '(', ')', true);
+	String function = name;
+	if (name == "rotate" && words.size() == 2)
+	{
+		function += StringUtilities::ToUpper(words[0]);
+		words.erase(words.begin());
+	}
+	else if (words.size() == 4 || (words.size() == 3 && name != "rotate"))
+	{
+		function += "3d";
+	}
+	else if (name == "translate" && words.size() == 1)
+	{
+		function += "X";
+	}
+	String arguments;
+	StringUtilities::JoinString(arguments, words);
+	return function + "(" + arguments + ")";
+}
+
+bool PropertyParserTransform::ParseValue(Property& property, const String& declared_value, const ParameterMap& parameters) const
+{
+	const String value =
+		(parameters.empty() || declared_value == "none" ? declared_value : MakeTransformFunction(parameters.begin()->first, declared_value));
 	if (value == "none")
 	{
 		property.value = Variant(TransformPtr());

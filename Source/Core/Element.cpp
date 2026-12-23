@@ -1882,8 +1882,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::MaskImage) || changed_properties.Contains(PropertyId::MixBlendMode));
 	const bool perspective_changed = changed_properties.Contains(PropertyId::Perspective) ||
 		changed_properties.Contains(PropertyId::PerspectiveOriginX) || changed_properties.Contains(PropertyId::PerspectiveOriginY);
-	const bool transform_changed = changed_properties.Contains(PropertyId::Transform) || changed_properties.Contains(PropertyId::TransformOriginX) ||
-		changed_properties.Contains(PropertyId::TransformOriginY) || changed_properties.Contains(PropertyId::TransformOriginZ);
+	const bool transform_changed = changed_properties.Contains(PropertyId::Transform) || changed_properties.Contains(PropertyId::Translate) ||
+		changed_properties.Contains(PropertyId::Rotate) || changed_properties.Contains(PropertyId::Scale) ||
+		changed_properties.Contains(PropertyId::TransformOriginX) || changed_properties.Contains(PropertyId::TransformOriginY) ||
+		changed_properties.Contains(PropertyId::TransformOriginZ);
 
 	// Update the z-index and stacking context.
 	if (changed_properties.Contains(PropertyId::ZIndex) || filter_or_mask_changed || perspective_changed || transform_changed)
@@ -3013,10 +3015,22 @@ void Element::UpdateTransformState()
 		bool have_transform = false;
 		Matrix4f transform = Matrix4f::Identity();
 
-		if (TransformPtr transform_ptr = computed.transform())
+		if (computed.has_local_transform())
 		{
-			// First find the current element's transform
-			const int n = transform_ptr->GetNumPrimitives();
+			// First find the current element's transform, starting with the transforms declared by their own property.
+			for (const PropertyId id : {PropertyId::Translate, PropertyId::Rotate, PropertyId::Scale})
+			{
+				const Property* property = meta->style.GetLocalPropertyWithResolvedVariables(id);
+				const TransformPtr transform_ptr = (property ? property->Get<TransformPtr>() : nullptr);
+				for (int i = 0; transform_ptr && i < transform_ptr->GetNumPrimitives(); ++i)
+				{
+					transform *= TransformUtilities::ResolveTransform(transform_ptr->GetPrimitive(i), *this);
+					have_transform = true;
+				}
+			}
+
+			const TransformPtr transform_ptr = computed.transform();
+			const int n = (transform_ptr ? transform_ptr->GetNumPrimitives() : 0);
 			for (int i = 0; i < n; ++i)
 			{
 				const TransformPrimitive& primitive = transform_ptr->GetPrimitive(i);

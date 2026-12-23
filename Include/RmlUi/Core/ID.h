@@ -187,6 +187,11 @@ enum class PropertyId : uint8_t {
 	NavDown,
 	NavLeft,
 
+
+	Translate,
+	Rotate,
+	Scale,
+
 	RmlUi_Language,
 	RmlUi_Direction,
 

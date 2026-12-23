@@ -472,6 +472,10 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterShorthand(ShorthandId::Flex, "flex", "flex-grow, flex-shrink, flex-basis", ShorthandType::Flex);
 	RegisterShorthand(ShorthandId::FlexFlow, "flex-flow", "flex-direction, flex-wrap", ShorthandType::FallThrough);
 
+
+	RegisterProperty(PropertyId::Translate, "translate", "none", false, false).AddParser("transform", "translate");
+	RegisterProperty(PropertyId::Rotate, "rotate", "none", false, false).AddParser("transform", "rotate");
+	RegisterProperty(PropertyId::Scale, "scale", "none", false, false).AddParser("transform", "scale");
 	// Internationalization properties (internal)
 	RegisterProperty(PropertyId::RmlUi_Language, "-rmlui-language", "", true, true).AddParser("string");
 	RegisterProperty(PropertyId::RmlUi_Direction, "-rmlui-direction", "auto", true, true).AddParser("keyword", "auto, ltr, rtl");

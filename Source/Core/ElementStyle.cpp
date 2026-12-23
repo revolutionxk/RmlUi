@@ -1347,7 +1347,10 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 		break;
 
 	case PropertyId::Transform:
-		values.has_local_transform(p->Get<TransformPtr>() != nullptr);
+	case PropertyId::Translate:
+	case PropertyId::Rotate:
+	case PropertyId::Scale:
+		values.has_local_transform(values.has_local_transform() || p->Get<TransformPtr>() != nullptr);
 		break;
 	case PropertyId::TransformOriginX:
 		values.transform_origin_x(ComputeOrigin(p, font_size, document_font_size, dp_ratio, vp_dimensions));
