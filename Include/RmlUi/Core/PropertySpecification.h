@@ -36,6 +36,9 @@ enum class ShorthandType {
 
 class RMLUICORE_API PropertySpecification {
 public:
+	/// The variable that the 'currentColor' keyword refers to.
+	static const char* const CurrentColorVariable;
+
 	PropertySpecification(size_t reserve_num_properties, size_t reserve_num_shorthands);
 	~PropertySpecification();
 

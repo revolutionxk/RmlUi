@@ -7,6 +7,7 @@
 #include "IdNameMap.h"
 #include "PropertyShorthandDefinition.h"
 #include <algorithm>
+#include <ctype.h>
 #include <limits.h>
 #include <stdint.h>
 
@@ -250,6 +251,29 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	return false;
 }
 
+const char* const PropertySpecification::CurrentColorVariable = "--rmlui-current-color";
+
+// Replaces the 'currentColor' keyword by a variable, so that values using it are updated together with the color of the element.
+static bool ReplaceCurrentColor(String& value)
+{
+	constexpr size_t keyword_length = 12;
+	const auto IsKeyword = [&value](size_t index) {
+		return (index == 0 || !isalnum((unsigned char)value[index - 1])) &&
+			StringUtilities::ToLower(value.substr(index, keyword_length)) == "currentcolor";
+	};
+
+	bool replaced = false;
+	for (size_t index = value.find_first_of("cC"); index != String::npos; index = value.find_first_of("cC", index + 1))
+	{
+		if (IsKeyword(index))
+		{
+			value.replace(index, keyword_length, String("var(") + PropertySpecification::CurrentColorVariable + ")");
+			replaced = true;
+		}
+	}
+	return replaced;
+}
+
 static bool IsWideKeyword(const String& value)
 {
 	return value == "inherit" || value == "initial" || value == "unset" || value == "revert";
@@ -274,8 +298,12 @@ static void SetWideKeyword(PropertyDictionary& dictionary, const ShorthandDefini
 	}
 }
 
-bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& dictionary, PropertyId property_id, const String& property_value) const
+bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& dictionary, PropertyId property_id, const String& declared_value) const
 {
+	String property_value = declared_value;
+	if (ReplaceCurrentColor(property_value) && property_id == PropertyId::Color)
+		property_value = "inherit";
+
 	// Parse as a single property.
 	const PropertyDefinition* property_definition = GetProperty(property_id);
 	if (!property_definition)
@@ -311,8 +339,11 @@ bool PropertySpecification::ParsePropertyDeclaration(PropertyDictionary& diction
 	return true;
 }
 
-bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictionary, ShorthandId shorthand_id, const String& property_value) const
+bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictionary, ShorthandId shorthand_id, const String& declared_value) const
 {
+	String property_value = declared_value;
+	ReplaceCurrentColor(property_value);
+
 	const ShorthandDefinition* shorthand_definition = GetShorthand(shorthand_id);
 	if (!shorthand_definition)
 		return false;

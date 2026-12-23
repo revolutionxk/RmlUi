@@ -40,6 +40,12 @@ private:
 	// Parse a colour in HSL form (e.g. hsl(0, 100%, 50%) or hsla(0, 100%, 50%, 1.0)).
 	static bool ParseHSLColour(Colourb& colour, const String& value);
 
+	// Parse a colour in HWB form (e.g. hwb(120 20% 30%)).
+	static bool ParseHWBColour(Colourb& colour, const String& value);
+
+	// Parse a mix of two colours (e.g. color-mix(in srgb, red 30%, blue)).
+	static bool ParseColourMix(Colourb& colour, const String& value);
+
 	// Parse a colour in CIELAB form (e.g. lab(100.0 0.0 0.0) or lab(50.0 -60.0 60.0 / 0.5)
 	//     or CIELCh form (e.g. lch(100.0 0.0 30) or lch(100.0 0.0 60 / 0.5)).
 	static bool ParseCIELABColour(Colourb& colour, const String& value);
