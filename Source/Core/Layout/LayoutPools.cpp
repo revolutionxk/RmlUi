@@ -9,6 +9,7 @@
 #include "InlineContainer.h"
 #include "LineBox.h"
 #include "ReplacedFormattingContext.h"
+#include "TextFormattingContext.h"
 #include <algorithm>
 #include <cstddef>
 
@@ -21,9 +22,9 @@ struct LayoutChunk {
 
 static constexpr size_t ChunkSizeBig = std::max({sizeof(BlockContainer)});
 static constexpr size_t ChunkSizeMedium =
-	std::max({sizeof(InlineContainer), sizeof(InlineBox), sizeof(RootBox), sizeof(FlexContainer), sizeof(TableWrapper)});
-static constexpr size_t ChunkSizeSmall =
-	std::max({sizeof(ReplacedBox), sizeof(InlineLevelBox_Text), sizeof(InlineLevelBox_Atomic), sizeof(LineBox), sizeof(FloatedBoxSpace)});
+	std::max({sizeof(InlineContainer), sizeof(InlineBox), sizeof(RootBox), sizeof(FlexContainer), sizeof(GridContainer), sizeof(TableWrapper)});
+static constexpr size_t ChunkSizeSmall = std::max(
+	{sizeof(ReplacedBox), sizeof(TextBox), sizeof(InlineLevelBox_Text), sizeof(InlineLevelBox_Atomic), sizeof(LineBox), sizeof(FloatedBoxSpace)});
 
 struct LayoutPoolsData {
 	Pool<LayoutChunk<ChunkSizeBig>> layout_chunk_pool_big{50, true};

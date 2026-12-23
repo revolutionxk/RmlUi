@@ -4,9 +4,11 @@
 #include "../../../Include/RmlUi/Core/Profiling.h"
 #include "BlockFormattingContext.h"
 #include "FlexFormattingContext.h"
+#include "GridFormattingContext.h"
 #include "LayoutBox.h"
 #include "ReplacedFormattingContext.h"
 #include "TableFormattingContext.h"
+#include "TextFormattingContext.h"
 
 namespace Rml {
 
@@ -15,6 +17,9 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_c
 {
 	RMLUI_ZoneScopedC(0xAFAFAF);
 	using namespace Style;
+
+	if (TextFormattingContext::IsTextItem(element))
+		return TextFormattingContext::Format(parent_container, element, override_initial_box);
 
 	if (element->IsReplaced())
 		return ReplacedFormattingContext::Format(parent_container, element, override_initial_box);
@@ -27,13 +32,18 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_c
 	{
 		type = FormattingContextType::Flex;
 	}
+	else if (display == Display::Grid || display == Display::InlineGrid)
+	{
+		type = FormattingContextType::Grid;
+	}
 	else if (display == Display::Table || display == Display::InlineTable)
 	{
 		type = FormattingContextType::Table;
 	}
 	else if (display == Display::InlineBlock || display == Display::FlowRoot || display == Display::TableCell || computed.float_() != Float::None ||
 		computed.position() == Position::Absolute || computed.position() == Position::Fixed || computed.overflow_x() != Overflow::Visible ||
-		computed.overflow_y() != Overflow::Visible || !element->GetParentNode() || element->GetParentNode()->GetDisplay() == Display::Flex)
+		computed.overflow_y() != Overflow::Visible || !element->GetParentNode() || element->GetParentNode()->GetDisplay() == Display::Flex ||
+		element->GetParentNode()->GetDisplay() == Display::Grid)
 	{
 		type = FormattingContextType::Block;
 	}
@@ -43,6 +53,7 @@ UniquePtr<LayoutBox> FormattingContext::FormatIndependent(ContainerBox* parent_c
 	case FormattingContextType::Block: return BlockFormattingContext::Format(parent_container, element, override_initial_box);
 	case FormattingContextType::Table: return TableFormattingContext::Format(parent_container, element, override_initial_box);
 	case FormattingContextType::Flex: return FlexFormattingContext::Format(parent_container, element, override_initial_box);
+	case FormattingContextType::Grid: return GridFormattingContext::Format(parent_container, element, override_initial_box);
 	case FormattingContextType::None: break;
 	}
 

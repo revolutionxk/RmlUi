@@ -2,6 +2,7 @@
 
 #include "../../../Include/RmlUi/Core/StyleTypes.h"
 #include "../../../Include/RmlUi/Core/Types.h"
+#include <algorithm>
 
 namespace Rml {
 
@@ -61,6 +62,22 @@ public:
 	static void GetDefiniteMinMaxHeight(float& min_height, float& max_height, const ComputedValues& computed, const Box& box,
 		float containing_block_height);
 
+	/// Visits the children that take part in the layout of an element, stopping when the visitor returns false. This includes any generated content,
+	/// while the children of elements with 'display: contents' take the place of the element itself.
+	/// @return False if the visitor stopped the iteration.
+	static bool VisitChildren(Element* element, const Function<bool(Element*)>& visitor);
+
+	/// Returns the children that take part in the layout of an element, see above.
+	static ElementList GetLayoutChildren(Element* element);
+
+	/// Sorts flex or grid items by their 'order' property.
+	template <typename Item>
+	static void SortByOrder(Vector<Item>& items)
+	{
+		if (std::any_of(items.begin(), items.end(), [](const Item& item) { return GetOrder(item.element) != 0.f; }))
+			std::stable_sort(items.begin(), items.end(), [](const Item& a, const Item& b) { return GetOrder(a.element) < GetOrder(b.element); });
+	}
+
 	/// Returns the containing block for a box.
 	/// @param[in] parent_container The parent container of the current box.
 	/// @param[in] position The position property of the current box.
@@ -83,6 +100,9 @@ public:
 	/// Formats the element and returns the width of its contents.
 	static float GetShrinkToFitWidth(Element* element, Vector2f containing_block);
 
+	/// Returns the smallest outer width that the element can take without overflowing, such as the width of its longest word.
+	static float GetMinContentWidth(Element* element);
+
 	/// Build computed axis size along the horizontal direction (width and friends).
 	static ComputedAxisSize BuildComputedHorizontalSize(const ComputedValues& computed);
 	/// Build computed axis size along the vertical direction (height and friends).
@@ -99,6 +119,8 @@ public:
 	}
 
 private:
+	static float GetOrder(Element* element);
+
 	/// Calculates and returns the content size for replaced elements.
 	static Vector2f CalculateSizeForReplacedElement(Vector2f specified_content_size, Vector2f min_size, Vector2f max_size, Vector2f intrinsic_size,
 		float intrinsic_ratio);

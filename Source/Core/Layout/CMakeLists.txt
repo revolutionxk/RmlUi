@@ -10,6 +10,10 @@ target_sources(rmlui_core PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/ContainerBox.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FlexFormattingContext.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FlexFormattingContext.h"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridFormattingContext.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridFormattingContext.h"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridTemplate.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/GridTemplate.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FloatedBoxSpace.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FloatedBoxSpace.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/FormattingContext.cpp"
@@ -37,4 +41,6 @@ target_sources(rmlui_core PRIVATE
 	"${CMAKE_CURRENT_SOURCE_DIR}/TableFormattingContext.h"
 	"${CMAKE_CURRENT_SOURCE_DIR}/TableFormattingDetails.cpp"
 	"${CMAKE_CURRENT_SOURCE_DIR}/TableFormattingDetails.h"
+	"${CMAKE_CURRENT_SOURCE_DIR}/TextFormattingContext.cpp"
+	"${CMAKE_CURRENT_SOURCE_DIR}/TextFormattingContext.h"
 )

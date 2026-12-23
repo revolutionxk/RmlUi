@@ -6,6 +6,7 @@
 #include "../../../Include/RmlUi/Core/Types.h"
 #include "ContainerBox.h"
 #include "LayoutDetails.h"
+#include "TextFormattingContext.h"
 #include <algorithm>
 #include <float.h>
 #include <numeric>
@@ -248,13 +249,12 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
 	const float cross_gap_size = ResolveValue(main_axis_horizontal ? row_gap : column_gap, cross_size_base_value);
 
 	// -- Build a list of all flex items with base size information --
-	const int num_flex_children = element_flex->GetNumChildren();
+	const ElementList flex_children = LayoutDetails::GetLayoutChildren(element_flex);
 	Vector<FlexItem> items;
-	items.reserve(num_flex_children);
+	items.reserve(flex_children.size());
 
-	for (int i = 0; i < num_flex_children; i++)
+	for (Element* element : flex_children)
 	{
-		Element* element = element_flex->GetChild(i);
 		const ComputedValues& computed = element->GetComputedValues();
 
 		if (computed.display() == Style::Display::None)
@@ -360,10 +360,22 @@ void FlexFormattingContext::Format(Vector2f& flex_resulting_content_size, Vector
 		return;
 	}
 
-	const auto GetOrder = [](const FlexItem& item) {
-		return item.element->GetLocalProperty(PropertyId::Order) ? item.element->GetProperty(PropertyId::Order)->Get<float>() : 0.f;
-	};
-	std::stable_sort(items.begin(), items.end(), [&GetOrder](const FlexItem& a, const FlexItem& b) { return GetOrder(a) < GetOrder(b); });
+	LayoutDetails::SortByOrder(items);
+
+	// Elements placed next to loose text should not become smaller than their contents, as if they were words of the same text. We do not consider
+	// automatic minimum sizes in any other cases, since they require some additional formatting.
+	if (main_axis_horizontal &&
+		std::any_of(items.begin(), items.end(), [](const FlexItem& item) { return TextFormattingContext::IsTextItem(item.element); }))
+	{
+		for (FlexItem& item : items)
+		{
+			if (item.main.auto_size && item.main.min_size == 0.f)
+			{
+				const float min_content_size = LayoutDetails::GetMinContentWidth(item.element) - item.main.sum_edges;
+				item.main.min_size = Math::Clamp(min_content_size, 0.f, Math::Min(item.inner_flex_base_size, item.main.max_size));
+			}
+		}
+	}
 
 	// -- Collect the items into lines --
 	FlexLineContainer container;

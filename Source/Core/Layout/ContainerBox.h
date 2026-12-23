@@ -120,6 +120,28 @@ private:
 };
 
 /**
+    A box where grid layout occurs.
+*/
+class GridContainer final : public ContainerBox {
+public:
+	GridContainer(Element* element, ContainerBox* parent_container);
+
+	// Submits the formatted box to the grid container element, and propagates any uncaught overflow to this box.
+	// @returns True if it succeeds, otherwise false if it needs to be formatted again because scrollbars were enabled.
+	bool Close(const Vector2f visible_overflow_size, Vector2f scrollable_content_size, const Box& box, float element_baseline);
+
+	float GetShrinkToFitWidth() const override;
+
+	const Box* GetIfBox() const override { return &box; }
+	String DebugDumpTree(int depth) const override;
+
+	Box& GetBox() { return box; }
+
+private:
+	Box box;
+};
+
+/**
     A box where table formatting occurs.
 
     As opposed to a flex container, the table wrapper cannot contain overflow or produce scrollbars.

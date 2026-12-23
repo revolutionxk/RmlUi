@@ -66,11 +66,13 @@ static OuterDisplayType GetOuterDisplayType(Style::Display display)
 	case Style::Display::Block:
 	case Style::Display::FlowRoot:
 	case Style::Display::Flex:
+	case Style::Display::Grid:
 	case Style::Display::Table: return OuterDisplayType::BlockLevel;
 
 	case Style::Display::Inline:
 	case Style::Display::InlineBlock:
 	case Style::Display::InlineFlex:
+	case Style::Display::InlineGrid:
 	case Style::Display::InlineTable: return OuterDisplayType::InlineLevel;
 
 	case Style::Display::TableRow:
@@ -78,6 +80,7 @@ static OuterDisplayType GetOuterDisplayType(Style::Display display)
 	case Style::Display::TableColumn:
 	case Style::Display::TableColumnGroup:
 	case Style::Display::TableCell:
+	case Style::Display::Contents:
 	case Style::Display::None: break;
 	}
 
@@ -115,12 +118,8 @@ UniquePtr<LayoutBox> BlockFormattingContext::Format(ContainerBox* parent_contain
 	// horizontal scrollbar, then to enable the vertical scrollbar, and finally to format with both scrollbars enabled.
 	for (int layout_iteration = 0; layout_iteration < 3; layout_iteration++)
 	{
-		bool all_children_formatted = true;
-		for (int i = 0; i < element->GetNumChildren() && all_children_formatted; i++)
-		{
-			if (!FormatBlockContainerChild(container.get(), element->GetChild(i)))
-				all_children_formatted = false;
-		}
+		const bool all_children_formatted =
+			LayoutDetails::VisitChildren(element, [&](Element* child) { return FormatBlockContainerChild(container.get(), child); });
 
 		if (all_children_formatted && container->Close(nullptr))
 			// Success, break out of the loop.
@@ -149,11 +148,8 @@ bool BlockFormattingContext::FormatBlockBox(BlockContainer* parent_container, El
 
 	// Format our children. This may result in scrollbars being added to our formatting context root, then we need to
 	// bail out and restart formatting for the current block formatting context.
-	for (int i = 0; i < element->GetNumChildren(); i++)
-	{
-		if (!FormatBlockContainerChild(container, element->GetChild(i)))
-			return false;
-	}
+	if (!LayoutDetails::VisitChildren(element, [&](Element* child) { return FormatBlockContainerChild(container, child); }))
+		return false;
 
 	if (!container->Close(parent_container))
 		return false;
@@ -171,11 +167,8 @@ bool BlockFormattingContext::FormatInlineBox(BlockContainer* parent_container, E
 	auto inline_box_handle = parent_container->AddInlineElement(element, box);
 
 	// Format the element's children.
-	for (int i = 0; i < element->GetNumChildren(); i++)
-	{
-		if (!FormatBlockContainerChild(parent_container, element->GetChild(i)))
-			return false;
-	}
+	if (!LayoutDetails::VisitChildren(element, [&](Element* child) { return FormatBlockContainerChild(parent_container, child); }))
+		return false;
 
 	parent_container->CloseInlineElement(inline_box_handle);
 

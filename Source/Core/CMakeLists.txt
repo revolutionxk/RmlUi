@@ -164,6 +164,8 @@ add_library(rmlui_core
 	PropertyParserFilter.h
 	PropertyParserFontEffect.cpp
 	PropertyParserFontEffect.h
+	PropertyParserGrid.cpp
+	PropertyParserGrid.h
 	PropertyParserKeyword.cpp
 	PropertyParserKeyword.h
 	PropertyParserNumber.cpp

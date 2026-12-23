@@ -34,6 +34,13 @@ enum class ShorthandId : uint8_t {
 	Nav,
 
 	Outline,
+	GridRow,
+	GridColumn,
+	GridArea,
+	GridTemplate,
+	PlaceContent,
+	PlaceItems,
+	PlaceSelf,
 	BorderStyle,
 
 	NumDefinedIds,
@@ -189,6 +196,19 @@ enum class PropertyId : uint8_t {
 	NavLeft,
 
 	Content,
+
+	GridTemplateColumns,
+	GridTemplateRows,
+	GridTemplateAreas,
+	GridAutoColumns,
+	GridAutoRows,
+	GridAutoFlow,
+	GridColumnStart,
+	GridColumnEnd,
+	GridRowStart,
+	GridRowEnd,
+	JustifyItems,
+	JustifySelf,
 
 	BorderTopStyle,
 	BorderRightStyle,

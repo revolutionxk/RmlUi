@@ -5,6 +5,7 @@
 #include "../../../Include/RmlUi/Core/Profiling.h"
 #include "FlexFormattingContext.h"
 #include "FormattingContext.h"
+#include "GridFormattingContext.h"
 #include "LayoutDetails.h"
 #include <algorithm>
 #include <cmath>
@@ -273,6 +274,38 @@ float FlexContainer::GetShrinkToFitWidth() const
 String FlexContainer::DebugDumpTree(int depth) const
 {
 	return String(depth * 2, ' ') + "FlexContainer" + " | " + LayoutDetails::GetDebugElementName(element);
+}
+
+GridContainer::GridContainer(Element* element, ContainerBox* parent_container) : ContainerBox(Type::GridContainer, element, parent_container)
+{
+	RMLUI_ASSERT(element);
+}
+
+bool GridContainer::Close(const Vector2f visible_overflow_size, const Vector2f scrollable_content_size, const Box& box, float element_baseline)
+{
+	if (!SubmitBox(visible_overflow_size, scrollable_content_size, box, -1.f))
+		return false;
+
+	ClosePositionedElements();
+
+	SubmitElementLayout();
+	SetElementBaseline(element_baseline);
+	return true;
+}
+
+float GridContainer::GetShrinkToFitWidth() const
+{
+	// For the trivial case of a fixed width, we simply return that.
+	if (element->GetComputedValues().width().type == Style::Width::Type::Length)
+		return box.GetSize().x;
+
+	// Infer shrink-to-fit width from the intrinsic width of the element.
+	return GridFormattingContext::GetMaxContentSize(element).x;
+}
+
+String GridContainer::DebugDumpTree(int depth) const
+{
+	return String(depth * 2, ' ') + "GridContainer" + " | " + LayoutDetails::GetDebugElementName(element);
 }
 
 TableWrapper::TableWrapper(Element* element, ContainerBox* parent_container) : ContainerBox(Type::TableWrapper, element, parent_container)

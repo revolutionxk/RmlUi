@@ -201,7 +201,8 @@ void Element::Render()
 
 	if (ElementUtilities::SetClippingRegion(this))
 	{
-		meta->background_border.Render(this);
+		if (GetDisplay() != Style::Display::Contents)
+			meta->background_border.Render(this);
 		meta->effects.RenderEffects(RenderStage::Decoration);
 
 		{
@@ -1896,6 +1897,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 			if (!visible)
 				Blur();
 		}
+		else if (parent && changed_properties.Contains(PropertyId::Display))
+		{
+			parent->DirtyStackingContext();
+		}
 	}
 
 	const bool border_radius_changed = (                                    //
@@ -1914,14 +1919,18 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::TransformOriginZ);
 
 	// Update the z-index and stacking context.
-	if (changed_properties.Contains(PropertyId::ZIndex) || filter_or_mask_changed || perspective_changed || transform_changed)
+	if (changed_properties.Contains(PropertyId::ZIndex) || changed_properties.Contains(PropertyId::Display) || filter_or_mask_changed ||
+		perspective_changed || transform_changed)
 	{
 		const Style::ZIndex z_index_property = meta->computed_values.z_index();
 
 		const float new_z_index = (z_index_property.type == Style::ZIndex::Auto ? 0.f : z_index_property.value);
-		const bool enable_local_stacking_context = (z_index_property.type != Style::ZIndex::Auto || local_stacking_context_forced ||
-			meta->computed_values.has_filter() || meta->computed_values.has_backdrop_filter() || meta->computed_values.has_mask_image() ||
-			meta->computed_values.has_local_transform() || meta->computed_values.has_local_perspective() || GetLocalProperty(PropertyId::MixBlendMode));
+		const bool has_box = (meta->computed_values.display() != Style::Display::Contents);
+		const bool enable_local_stacking_context = has_box &&
+			(z_index_property.type != Style::ZIndex::Auto || local_stacking_context_forced || meta->computed_values.has_filter() ||
+				meta->computed_values.has_backdrop_filter() || meta->computed_values.has_mask_image() ||
+				meta->computed_values.has_local_transform() || meta->computed_values.has_local_perspective() ||
+				GetLocalProperty(PropertyId::MixBlendMode));
 
 		if (z_index != new_z_index || local_stacking_context != enable_local_stacking_context)
 		{
@@ -2476,6 +2485,11 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 		return;
 
 	const Display display = GetDisplay();
+	if (display == Display::Contents)
+	{
+		AddChildrenToStackingContext(stacking_children);
+		return;
+	}
 
 	RenderOrder order = RenderOrder::Inline;
 	bool include_children = true;
@@ -2523,6 +2537,7 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 		case Display::FlowRoot:
 		case Display::Table:
 		case Display::Flex:
+		case Display::Grid:
 			order = RenderOrder::Block;
 			render_as_atomic_unit = (display == Display::Table || is_flex_item);
 			break;
@@ -2530,6 +2545,7 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 		case Display::Inline:
 		case Display::InlineBlock:
 		case Display::InlineFlex:
+		case Display::InlineGrid:
 		case Display::InlineTable:
 			order = RenderOrder::Inline;
 			render_as_atomic_unit = (display != Display::Inline || is_flex_item);
@@ -2544,6 +2560,7 @@ void Element::AddToStackingContext(Vector<StackingContextChild>& stacking_childr
 		case Display::TableRowGroup:
 		case Display::TableColumn:
 		case Display::TableColumnGroup:
+		case Display::Contents:
 		case Display::None: RMLUI_ERROR; break; // Handled above.
 		}
 	}

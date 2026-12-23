@@ -27,7 +27,11 @@ enum class ShorthandType {
 	// Comma-separated list of properties or shorthands, the number of declared values must match the specified.
 	RecursiveCommaSeparated,
 	// The 'flex' shorthand has some special behavior but otherwise acts like 'FallThrough'.
-	Flex
+	Flex,
+	// Grid lines separated by '/', where omitted lines are deduced from the declared ones.
+	GridLines,
+	// Either 'rows / columns', or strings naming the areas of each row, optionally followed by '/ columns'.
+	GridTemplate,
 };
 
 /**

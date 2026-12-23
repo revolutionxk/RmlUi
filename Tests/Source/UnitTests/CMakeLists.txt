@@ -21,6 +21,7 @@ add_executable(${TARGET_NAME}
 	Filter.cpp
 	FlexFormatting.cpp
 	GeneratedContent.cpp
+	GridFormatting.cpp
 	Layout.cpp
 	Localization.cpp
 	main.cpp

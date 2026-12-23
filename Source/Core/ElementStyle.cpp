@@ -1060,6 +1060,15 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 			GetFontEngineInterface()->GetFontFaceHandle(values.font_family(), values.font_style(), values.font_weight(), (int)values.font_size()));
 	}
 
+	// Elements without a box leave it to their children to take part in the layout, any properties related to the box have no effect.
+	if (values.display() == Style::Display::Contents)
+	{
+		values.position(Style::Position::Static);
+		values.float_(Style::Float::None);
+		values.overflow_x(Style::Overflow::Visible);
+		values.overflow_y(Style::Overflow::Visible);
+	}
+
 	// Next, pass inheritable dirty properties onto our children
 	PropertyIdSet dirty_inherited_properties = (dirty_properties & StyleSheetSpecification::GetRegisteredInheritedProperties());
 
@@ -1454,6 +1463,18 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	case PropertyId::SoundIn:
 	case PropertyId::SoundOut:
 	case PropertyId::Content:
+	case PropertyId::GridTemplateColumns:
+	case PropertyId::GridTemplateRows:
+	case PropertyId::GridTemplateAreas:
+	case PropertyId::GridAutoColumns:
+	case PropertyId::GridAutoRows:
+	case PropertyId::GridAutoFlow:
+	case PropertyId::GridColumnStart:
+	case PropertyId::GridColumnEnd:
+	case PropertyId::GridRowStart:
+	case PropertyId::GridRowEnd:
+	case PropertyId::JustifyItems:
+	case PropertyId::JustifySelf:
 	case PropertyId::BorderTopStyle:
 	case PropertyId::BorderRightStyle:
 	case PropertyId::BorderBottomStyle:

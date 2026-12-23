@@ -5,6 +5,7 @@
 #include "../../Include/RmlUi/Core/PropertyDefinition.h"
 #include "../../Include/RmlUi/Core/PropertyDictionary.h"
 #include "IdNameMap.h"
+#include "Layout/GridTemplate.h"
 #include "PropertyShorthandDefinition.h"
 #include <algorithm>
 #include <ctype.h>
@@ -360,6 +361,7 @@ bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictio
 
 	const SplitOption split_option =
 		(shorthand_definition->type == ShorthandType::RecursiveCommaSeparated ? SplitOption::Comma : SplitOption::Whitespace);
+	const bool is_grid = (shorthand_definition->type == ShorthandType::GridLines || shorthand_definition->type == ShorthandType::GridTemplate);
 
 	StringList property_values;
 	switch (ParsePropertyValues(property_values, property_value, split_option))
@@ -373,8 +375,27 @@ bool PropertySpecification::ParseShorthandDeclaration(PropertyDictionary& dictio
 	}
 	case ParsePropertyResult::Error:
 	{
-		return false;
+		if (!is_grid)
+			return false;
 	}
+	break;
+	}
+
+	if (is_grid)
+	{
+		StringList expanded_values;
+		const bool result = (shorthand_definition->type == ShorthandType::GridLines
+				? ExpandGridLines(expanded_values, property_value, shorthand_definition->items.size())
+				: ExpandGridTemplate(expanded_values, property_value));
+		if (!result)
+			return false;
+		RMLUI_ASSERT(expanded_values.size() == shorthand_definition->items.size());
+		for (size_t i = 0; i < expanded_values.size(); i++)
+		{
+			if (!ParsePropertyDeclaration(dictionary, shorthand_definition->items[i].property_id, expanded_values[i]))
+				return false;
+		}
+		return true;
 	}
 	RMLUI_ASSERT(!property_values.empty());
 

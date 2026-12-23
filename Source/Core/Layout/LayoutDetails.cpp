@@ -5,9 +5,12 @@
 #include "../../../Include/RmlUi/Core/ElementText.h"
 #include "../../../Include/RmlUi/Core/Math.h"
 #include "../../../Include/RmlUi/Core/Profiling.h"
+#include "../ElementStyle.h"
+#include "../GeneratedContent.h"
 #include "ContainerBox.h"
 #include "FormattingContext.h"
 #include "LayoutEngine.h"
+#include "TextFormattingContext.h"
 #include <float.h>
 
 namespace Rml {
@@ -184,6 +187,45 @@ void LayoutDetails::GetDefiniteMinMaxHeight(float& min_height, float& max_height
 	}
 }
 
+bool LayoutDetails::VisitChildren(Element* element, const Function<bool(Element*)>& visitor)
+{
+	const auto Visit = [&visitor](Element* child) {
+		if (child->GetDisplay() != Style::Display::Contents)
+			return visitor(child);
+		child->SetBox(Box());
+		child->SetOffset({}, child->GetParentNode());
+		return VisitChildren(child, visitor);
+	};
+
+	Element* before = GeneratedContent::Find(element, GeneratedContent::Before);
+	if (before && !Visit(before))
+		return false;
+	for (int i = 0; i < element->GetNumChildren(); i++)
+	{
+		if (!Visit(element->GetChild(i)))
+			return false;
+	}
+	Element* after = GeneratedContent::Find(element, GeneratedContent::After);
+	return !after || Visit(after);
+}
+
+ElementList LayoutDetails::GetLayoutChildren(Element* element)
+{
+	ElementList children;
+	children.reserve(element->GetNumChildren());
+	VisitChildren(element, [&children](Element* child) {
+		children.push_back(child);
+		return true;
+	});
+	return children;
+}
+
+float LayoutDetails::GetOrder(Element* element)
+{
+	const Property* property = element->GetStyle()->GetLocalPropertyWithResolvedVariables(PropertyId::Order);
+	return property && property->unit == Unit::NUMBER ? property->Get<float>() : 0.f;
+}
+
 ContainingBlock LayoutDetails::GetContainingBlock(ContainerBox* parent_container, const Style::Position position)
 {
 	RMLUI_ASSERT(parent_container);
@@ -299,6 +341,63 @@ float LayoutDetails::GetShrinkToFitWidth(Element* element, Vector2f containing_b
 		shrink_to_fit_width = Math::Min(shrink_to_fit_width, available_width);
 	}
 	return shrink_to_fit_width;
+}
+
+float LayoutDetails::GetMinContentWidth(Element* element)
+{
+	using Style::Display;
+
+	Box box;
+	BuildBox(box, Vector2f(-1.f), element, BuildBoxMode::UnalignedBlock);
+	const float edges = box.GetSizeAcross(BoxDirection::Horizontal, BoxArea::Margin, BoxArea::Padding);
+	if (box.GetSize().x >= 0.f)
+		return box.GetSize().x + edges;
+
+	const ComputedValues& computed = element->GetComputedValues();
+	float min_width, max_width;
+	GetMinMaxWidth(min_width, max_width, computed, box, 0.f);
+	if (IsScrollContainer(computed.overflow_x(), computed.overflow_y()))
+		return min_width + edges;
+
+	const Display display = computed.display();
+	const bool is_flex = (display == Display::Flex || display == Display::InlineFlex);
+	bool has_inline_content = TextFormattingContext::IsTextItem(element);
+	float sum = 0.f;
+	float largest = 0.f;
+	int num_children = 0;
+	for (Element* child : GetLayoutChildren(element))
+	{
+		const ComputedValues& child_computed = child->GetComputedValues();
+		const Display child_display = child_computed.display();
+		if (child_display == Display::None || child_computed.position() == Style::Position::Absolute ||
+			child_computed.position() == Style::Position::Fixed)
+			continue;
+		const bool is_block_level = (child_display == Display::Block || child_display == Display::Flex || child_display == Display::Grid ||
+			child_display == Display::FlowRoot);
+		if (!is_block_level && !TextFormattingContext::IsTextItem(child))
+		{
+			has_inline_content = true;
+			if (child->GetTagName() == "#text")
+				continue;
+		}
+		const float width = GetMinContentWidth(child);
+		sum += width;
+		largest = Math::Max(largest, width);
+		num_children++;
+	}
+
+	const bool is_row = (computed.flex_direction() == Style::FlexDirection::Row || computed.flex_direction() == Style::FlexDirection::RowReverse);
+	float content_width = largest;
+	if (is_flex && is_row && computed.flex_wrap() == Style::FlexWrap::Nowrap)
+		content_width = sum + ResolveValue(computed.column_gap(), 0.f) * Math::Max(float(num_children) - 1.f, 0.f);
+	if (has_inline_content)
+	{
+		box.SetContent({0.f, box.GetSize().y});
+		RootBox root(Vector2f(0.f));
+		const auto layout_box = FormattingContext::FormatIndependent(&root, element, &box, FormattingContextType::Block);
+		content_width = Math::Max(content_width, is_flex ? 0.f : layout_box->GetShrinkToFitWidth());
+	}
+	return Math::Clamp(content_width, min_width, max_width) + edges;
 }
 
 ComputedAxisSize LayoutDetails::BuildComputedHorizontalSize(const ComputedValues& computed)
