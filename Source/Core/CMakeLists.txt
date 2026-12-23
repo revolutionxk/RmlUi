@@ -190,6 +190,8 @@ add_library(rmlui_core
 	Stream.cpp
 	StreamFile.cpp
 	StreamFile.h
+	StandardDeclaration.cpp
+	StandardDeclaration.h
 	StreamMemory.cpp
 	StringUtilities.cpp
 	StyleSheet.cpp

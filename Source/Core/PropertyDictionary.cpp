@@ -90,16 +90,23 @@ const UnorderedMap<String, Property>& PropertyDictionary::GetCustomProperties() 
 	return custom_properties;
 }
 
+static int ImportSpecificity(const Property& property, int specificity)
+{
+	if (specificity <= 0)
+		return property.specificity;
+	return property.specificity >= PropertyDictionary::ImportantSpecificity ? PropertyDictionary::ImportantSpecificity + specificity : specificity;
+}
+
 void PropertyDictionary::Import(const PropertyDictionary& other, int property_specificity)
 {
 	for (const auto& [id, property] : other.properties)
-		SetProperty(id, property, property_specificity > 0 ? property_specificity : property.specificity);
+		SetProperty(id, property, ImportSpecificity(property, property_specificity));
 
 	for (const auto& [name, property] : other.custom_properties)
-		SetCustomProperty(name, property, property_specificity > 0 ? property_specificity : property.specificity);
+		SetCustomProperty(name, property, ImportSpecificity(property, property_specificity));
 
 	for (const auto& [id, property] : other.var_shorthands)
-		SetVarShorthand(id, property, property_specificity > 0 ? property_specificity : property.specificity);
+		SetVarShorthand(id, property, ImportSpecificity(property, property_specificity));
 }
 
 void PropertyDictionary::Merge(const PropertyDictionary& other, int specificity_offset)

@@ -12,6 +12,9 @@ namespace Rml {
 
 class RMLUICORE_API PropertyDictionary {
 public:
+	/// Added to the specificity of properties declared as '!important', which makes them take priority over any other rule.
+	static constexpr int ImportantSpecificity = 1'000'000'000;
+
 	PropertyDictionary();
 
 	/// Sets a property on the dictionary. Any existing property with the same id will be overwritten.

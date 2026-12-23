@@ -444,8 +444,8 @@ TEST_CASE("PropertyParser.InvalidShorthands")
 		{false, "decorator", "gradient(vertical blue red green)"},  // Too many values
 
 		{true, "filter", "drop-shadow(blue 10px 20px 30px)"},       //
-		{false, "filter", "drop-shadow(10px 20px 30px blue)"},      // Wrong order
-		{false, "filter", "drop-shadow(10px blue 20px 30px)"},      // Wrong order
+		{true, "filter", "drop-shadow(10px 20px 30px blue)"},       // The color can go last, as in CSS
+		{true, "filter", "drop-shadow(10px blue 20px 30px)"},       //
 		{false, "filter", "drop-shadow(blue 10px 20px 30px 40px)"}, // Too many values
 
 		{true, "overflow", "hidden"},                               //

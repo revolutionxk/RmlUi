@@ -1,8 +1,7 @@
 #include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
-#include "../../Include/RmlUi/Core/Core.h"
 #include "../../Include/RmlUi/Core/PropertyDefinition.h"
+#include "../../Include/RmlUi/Core/PropertyDictionary.h"
 #include "../../Include/RmlUi/Core/PropertyIdSet.h"
-#include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "IdNameMap.h"
 #include "FilterColor.h"
 #include "PropertyParserAnimation.h"
@@ -18,6 +17,7 @@
 #include "PropertyParserRatio.h"
 #include "PropertyParserString.h"
 #include "PropertyParserTransform.h"
+#include "StandardDeclaration.h"
 #include "PropertyShorthandDefinition.h"
 
 namespace Rml {
@@ -179,10 +179,19 @@ const ShorthandDefinition* StyleSheetSpecification::GetShorthand(ShorthandId id)
 
 bool StyleSheetSpecification::ParsePropertyDeclaration(PropertyDictionary& dictionary, const String& property_name, const String& property_value)
 {
-	Vector<Pair<String, String>> declarations;
-	GetSystemInterface()->TranslateDeclaration(property_name, property_value, declarations);
+	const size_t important_index = property_value.rfind('!');
+	if (important_index != String::npos && StringUtilities::StripWhitespace(StringView(property_value, important_index + 1)) == "important")
+	{
+		PropertyDictionary important_properties;
+		const String value = StringUtilities::StripWhitespace(StringView(property_value, 0, important_index));
+		if (!ParsePropertyDeclaration(important_properties, property_name, value))
+			return false;
+		dictionary.Import(important_properties, PropertyDictionary::ImportantSpecificity);
+		return true;
+	}
+
 	bool result = true;
-	for (const auto& [name, value] : declarations)
+	for (const auto& [name, value] : ExpandStandardDeclaration(property_name, property_value))
 		result &= instance->properties.ParsePropertyDeclaration(dictionary, name, value);
 	return result;
 }
