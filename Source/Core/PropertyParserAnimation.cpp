@@ -145,11 +145,19 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 
 			if (ParseTweenFunction(animation.tween, argument))
 				continue;
-			if (argument == "forwards")
+			if (argument == "forwards" || argument == "both")
 			{
 				animation.fill_forwards = true;
 				continue;
 			}
+			if (argument == "reverse" || argument == "alternate-reverse")
+			{
+				animation.reverse = true;
+				animation.alternate |= (argument != "reverse");
+				continue;
+			}
+			if (argument == "normal" || argument == "running" || argument == "backwards")
+				continue;
 
 			// See if we have a <keyword> or <tween> specifier as defined in keywords
 			auto it = parser_data->keywords.find(StringUtilities::ToLower(argument));

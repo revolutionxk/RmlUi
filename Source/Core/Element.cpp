@@ -2954,7 +2954,10 @@ void Element::HandleAnimationProperty()
 						for (PropertyId id : property_ids)
 						{
 							const Property* property = ResolveProperty(id, (has_from_key ? blocks.front().properties.GetProperty(id) : nullptr), 0);
-							StartAnimation(id, property, animation.num_iterations, animation.alternate, animation.delay, true);
+							const auto it_started =
+								StartAnimation(id, property, animation.num_iterations, animation.alternate, animation.delay, true);
+							if (animation.reverse && it_started != animations.end())
+								it_started->SetReversed();
 						}
 
 						// Add middle keys: Need to skip the first and last keys if they set the initial and end conditions, respectively.

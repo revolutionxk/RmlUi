@@ -99,7 +99,10 @@ bool ApplyAnimationLonghands(AnimationList& list, const GetLonghand& get_longhan
 		if (const String* count = longhands.Find(PropertyId::AnimationIterationCount, i))
 			animation.num_iterations = (*count == "infinite" ? -1 : Math::Max(atoi(count->c_str()), 1));
 		if (const String* direction = longhands.Find(PropertyId::AnimationDirection, i))
-			animation.alternate = (*direction == "alternate");
+		{
+			animation.alternate = StringUtilities::StartsWith(*direction, "alternate");
+			animation.reverse = StringUtilities::EndsWith(*direction, "reverse");
+		}
 		if (const String* fill = longhands.Find(PropertyId::AnimationFillMode, i))
 			animation.fill_forwards = (*fill == "forwards" || *fill == "both");
 		if (const String* state = longhands.Find(PropertyId::AnimationPlayState, i))

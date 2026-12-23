@@ -12,7 +12,10 @@
 #include "../../Include/RmlUi/Core/TransformPrimitive.h"
 #include "ComputeProperty.h"
 #include "ElementStyle.h"
+#include "PropertyParserColour.h"
 #include "TransformUtilities.h"
+#include <ctype.h>
+#include <stdlib.h>
 
 namespace Rml {
 
@@ -200,6 +203,78 @@ static NumericValue InterpolateNumericValue(NumericValue v0, NumericValue v1, fl
 
 	// Fall back to discrete interpolation for incompatible units.
 	return alpha < 0.5f ? v0 : v1;
+}
+
+static bool SupportsTextInterpolation(PropertyId id)
+{
+	switch (id)
+	{
+	case PropertyId::BackgroundPosition:
+	case PropertyId::BackgroundSize:
+	case PropertyId::MaskPosition:
+	case PropertyId::MaskSize:
+	case PropertyId::ObjectPosition:
+	case PropertyId::ClipPath:
+	case PropertyId::TextShadow:
+	case PropertyId::TextStroke:
+	case PropertyId::GridTemplateColumns:
+	case PropertyId::GridTemplateRows: return true;
+	default: break;
+	}
+	return false;
+}
+
+// Interpolates values that are stored as text, such as '10px 20%' or 'circle(50px at center)', as long as they only differ in their numbers and
+// colors.
+static bool InterpolateText(String& result, const String& text0, const String& text1, float alpha)
+{
+	struct Token {
+		String text;
+		String unit;
+		float number = 0.f;
+		bool is_number = false;
+	};
+	const auto Tokenize = [](const String& text) {
+		Vector<Token> tokens;
+		for (size_t i = 0; i < text.size();)
+		{
+			const auto IsWord = [](char c) { return isalnum((unsigned char)c) || c == '-' || c == '_' || c == '#' || c == '%' || c == '.'; };
+			Token token;
+			size_t end = i + 1;
+			while (IsWord(text[i]) && end < text.size() && IsWord(text[end]))
+				end++;
+			token.text = text.substr(i, end - i);
+			char* number_end = nullptr;
+			token.number = strtof(token.text.c_str(), &number_end);
+			token.is_number = (number_end != token.text.c_str());
+			token.unit = number_end;
+			tokens.push_back(std::move(token));
+			i = end;
+		}
+		return tokens;
+	};
+
+	const Vector<Token> tokens0 = Tokenize(text0);
+	const Vector<Token> tokens1 = Tokenize(text1);
+	if (tokens0.size() != tokens1.size())
+		return false;
+
+	for (size_t i = 0; i < tokens0.size(); i++)
+	{
+		const Token& a = tokens0[i];
+		const Token& b = tokens1[i];
+		const bool compatible_units = (a.unit == b.unit || a.number == 0.f || b.number == 0.f);
+		Colourb color0, color1;
+		if (a.text == b.text)
+			result += a.text;
+		else if (a.is_number && b.is_number && compatible_units)
+			result += ToString(Mix(a.number, b.number, alpha)) + (a.number == 0.f ? b.unit : a.unit);
+		else if (PropertyParserColour::ParseColour(color0, a.text) && PropertyParserColour::ParseColour(color1, b.text))
+			result += ToString(InterpolateColour(color0, color1, alpha));
+		else
+			return false;
+	}
+	return true;
 }
 
 static Property InterpolateProperties(const Property& p0, const Property& p1, float alpha, Element& element, const PropertyDefinition* definition)
@@ -392,6 +467,13 @@ static Property InterpolateProperties(const Property& p0, const Property& p1, fl
 		}
 
 		return Property{std::move(result), Unit::COLORSTOPLIST};
+	}
+
+	if (p0.unit == Unit::STRING && p1.unit == Unit::STRING)
+	{
+		String result;
+		if (InterpolateText(result, p0.value.GetReference<String>(), p1.value.GetReference<String>(), alpha))
+			return Property{std::move(result), Unit::STRING};
 	}
 
 	if (p0.unit == Unit::BOXSHADOWLIST && p1.unit == Unit::BOXSHADOWLIST)
@@ -675,7 +757,7 @@ bool ElementAnimation::InternalAddKey(float time, const Property& in_property, E
 		(Unit::NUMBER_LENGTH_PERCENT | Unit::ANGLE | Unit::COLOUR | Unit::TRANSFORM | Unit::KEYWORD | Unit::DECORATOR | Unit::FILTER |
 			Unit::BOXSHADOWLIST);
 
-	if (!Any(in_property.unit & valid_units))
+	if (!Any(in_property.unit & valid_units) && !(in_property.unit == Unit::STRING && SupportsTextInterpolation(property_id)))
 	{
 		const char* property_type = (in_property.unit == Unit::BOXSHADOWLIST ? "Box shadows do not" : "Property value does not");
 		Log::Message(Log::LT_WARNING, "%s support animations or transitions. Value: %s", property_type, in_property.ToString().c_str());
