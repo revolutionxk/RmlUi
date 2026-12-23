@@ -124,6 +124,8 @@ add_library(rmlui_core
 	Memory.cpp
 	Memory.h
 	MeshUtilities.cpp
+	MotionLonghands.cpp
+	MotionLonghands.h
 	ObserverPtr.cpp
 	Plugin.cpp
 	PluginRegistry.cpp

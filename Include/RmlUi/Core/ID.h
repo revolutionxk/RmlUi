@@ -136,6 +136,18 @@ enum class PropertyId : uint8_t {
 	Filter,
 	BackdropFilter,
 	BoxShadow,
+	AnimationName,
+	AnimationDuration,
+	AnimationDelay,
+	AnimationTimingFunction,
+	AnimationIterationCount,
+	AnimationDirection,
+	AnimationFillMode,
+	AnimationPlayState,
+	TransitionProperty,
+	TransitionDuration,
+	TransitionDelay,
+	TransitionTimingFunction,
 
 	FillImage,
 

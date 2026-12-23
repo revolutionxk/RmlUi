@@ -26,6 +26,7 @@
 #include "ElementStyle.h"
 #include "EventDispatcher.h"
 #include "EventSpecification.h"
+#include "MotionLonghands.h"
 #include "Layout/LayoutEngine.h"
 #include "PluginRegistry.h"
 #include "Pool.h"
@@ -1965,12 +1966,12 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		DirtyTransformState(false, true);
 
 	// Check for `animation' changes
-	if (changed_properties.Contains(PropertyId::Animation))
+	if (changed_properties.Contains(PropertyId::Animation) || HasAnimationLonghand(changed_properties))
 	{
 		dirty_animation = true;
 	}
 	// Check for `transition' changes
-	if (changed_properties.Contains(PropertyId::Transition))
+	if (changed_properties.Contains(PropertyId::Transition) || HasTransitionLonghand(changed_properties))
 	{
 		dirty_transition = true;
 	}
@@ -2711,6 +2712,9 @@ void Element::HandleTransitionProperty()
 
 		// Remove all transitions that are no longer in our local list
 		const TransitionList* keep_transitions = GetComputedValues().transition();
+		meta->transitions_with_longhands = (keep_transitions ? *keep_transitions : TransitionList{});
+		if (ApplyTransitionLonghands(meta->transitions_with_longhands, [this](PropertyId id) { return meta->style.GetLocalString(id); }))
+			keep_transitions = &meta->transitions_with_longhands;
 
 		if (keep_transitions && keep_transitions->all)
 			return;
@@ -2758,6 +2762,9 @@ void Element::HandleAnimationProperty()
 		dirty_animation = false;
 
 		const AnimationList* animation_list = meta->computed_values.animation();
+		meta->animations_with_longhands = (animation_list ? *animation_list : AnimationList{});
+		if (ApplyAnimationLonghands(meta->animations_with_longhands, [this](PropertyId id) { return meta->style.GetLocalString(id); }))
+			animation_list = &meta->animations_with_longhands;
 		bool element_has_animations = ((animation_list && !animation_list->empty()) || !animations.empty() || !meta->filled_properties.Empty());
 		const StyleSheet* stylesheet = nullptr;
 

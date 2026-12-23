@@ -18,6 +18,7 @@
 #include "ComputeProperty.h"
 #include "ControlledLifetimeResource.h"
 #include "ElementDefinition.h"
+#include "MotionLonghands.h"
 #include "PropertiesIterator.h"
 #include "PropertyShorthandDefinition.h"
 #include <algorithm>
@@ -395,6 +396,10 @@ void ElementStyle::TransitionPropertyChanges(const PropertySources& sources, Pro
 	TransitionList transition_list;
 	if (transition_property && transition_property->value.GetType() == Variant::TRANSITIONLIST)
 		transition_list = transition_property->value.GetReference<TransitionList>();
+	ApplyTransitionLonghands(transition_list, [&sources, new_definition](PropertyId id) {
+		const Property* longhand = GetLocalProperty(id, sources.inline_properties, new_definition);
+		return longhand && longhand->unit == Unit::STRING ? longhand->Get<String>() : String();
+	});
 	if (transition_list.none)
 		return;
 
@@ -702,6 +707,12 @@ const Property* ElementStyle::GetLocalCustomProperty(const String& name) const
 const Property* ElementStyle::GetLocalShorthand(ShorthandId id) const
 {
 	return GetLocalShorthand(id, inline_properties, definition.get());
+}
+
+String ElementStyle::GetLocalString(PropertyId id) const
+{
+	const Property* property = GetLocalPropertyWithResolvedVariables(id);
+	return property && property->value.GetType() == Variant::STRING ? property->Get<String>() : String();
 }
 
 const PropertyDictionary& ElementStyle::GetLocalStyleProperties() const

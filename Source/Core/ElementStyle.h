@@ -107,6 +107,8 @@ public:
 	const Property* GetLocalShorthand(ShorthandId id) const;
 	/// Returns the local style properties, excluding any properties from local classes.
 	const PropertyDictionary& GetLocalStyleProperties() const;
+	/// Returns the text of a local property that is stored as a string, or nothing.
+	String GetLocalString(PropertyId id) const;
 
 	/// Resolves a numeric value with units of number, percentage, length, or angle to their canonical unit (unit-less, 'px', or 'rad').
 	/// @param[in] value The value to be resolved.

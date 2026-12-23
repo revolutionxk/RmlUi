@@ -416,6 +416,19 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 
 	RegisterProperty(PropertyId::BoxShadow, "box-shadow", "none", false, false).AddParser("box_shadow");
 
+	RegisterProperty(PropertyId::AnimationName, "animation-name", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationDuration, "animation-duration", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationDelay, "animation-delay", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationTimingFunction, "animation-timing-function", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationIterationCount, "animation-iteration-count", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationDirection, "animation-direction", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationFillMode, "animation-fill-mode", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::AnimationPlayState, "animation-play-state", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::TransitionProperty, "transition-property", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::TransitionDuration, "transition-duration", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::TransitionDelay, "transition-delay", "", false, false).AddParser("string");
+	RegisterProperty(PropertyId::TransitionTimingFunction, "transition-timing-function", "", false, false).AddParser("string");
+
 	// Rare properties (not added to computed values)
 	RegisterProperty(PropertyId::FillImage, "fill-image", "", false, false).AddParser("string");
 

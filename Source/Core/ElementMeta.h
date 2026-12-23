@@ -26,6 +26,8 @@ struct ElementMeta {
 	Style::ComputedValues computed_values;
 	AnimationList started_animations;
 	PropertyIdSet filled_properties;
+	AnimationList animations_with_longhands;
+	TransitionList transitions_with_longhands;
 };
 
 struct ElementMetaPool {
