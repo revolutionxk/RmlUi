@@ -209,6 +209,10 @@ enum class PropertyId : uint8_t {
 	WordSpacing,
 	FontVariantNumeric,
 
+	ScrollbarWidth,
+	ScrollbarColor,
+	ObjectPosition,
+
 	Translate,
 	Rotate,
 	Scale,

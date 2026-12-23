@@ -1441,6 +1441,9 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	case PropertyId::TextUnderlineOffset:
 	case PropertyId::WordSpacing:
 	case PropertyId::FontVariantNumeric:
+	case PropertyId::ScrollbarWidth:
+	case PropertyId::ScrollbarColor:
+	case PropertyId::ObjectPosition:
 		break;
 	// Invalid properties
 	case PropertyId::Invalid:

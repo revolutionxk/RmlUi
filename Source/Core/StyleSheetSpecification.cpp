@@ -498,6 +498,10 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::WordSpacing, "word-spacing", "normal", true, true).AddParser("keyword", "normal").AddParser("length");
 	RegisterProperty(PropertyId::FontVariantNumeric, "font-variant-numeric", "normal", true, true).AddParser("keyword", "normal, tabular-nums");
 
+	RegisterProperty(PropertyId::ScrollbarWidth, "scrollbar-width", "auto", false, true).AddParser("keyword", "auto, thin, none").AddParser("length");
+	RegisterProperty(PropertyId::ScrollbarColor, "scrollbar-color", "auto", true, false).AddParser("string");
+	RegisterProperty(PropertyId::ObjectPosition, "object-position", "50% 50%", false, false).AddParser("string");
+
 	RegisterProperty(PropertyId::Translate, "translate", "none", false, false).AddParser("transform", "translate");
 	RegisterProperty(PropertyId::Rotate, "rotate", "none", false, false).AddParser("transform", "rotate");
 	RegisterProperty(PropertyId::Scale, "scale", "none", false, false).AddParser("transform", "scale");

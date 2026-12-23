@@ -10,6 +10,8 @@
 
 namespace Rml {
 
+enum class ScrollbarWidth { Auto, Thin, None };
+
 ElementScroll::ElementScroll(Element* _element)
 {
 	element = _element;
@@ -39,6 +41,13 @@ void ElementScroll::EnableScrollbar(Orientation orientation, float element_width
 	// Determine the size of the scrollbar.
 	Box box;
 	LayoutDetails::BuildBox(box, Vector2f(element_width, element_width), scrollbars[orientation].element);
+
+	if (IsScrollbarHidden())
+	{
+		scrollbars[orientation].element->SetProperty(PropertyId::Visibility, Property(Style::Visibility::Hidden));
+		scrollbars[orientation].size = 0.f;
+		return;
+	}
 
 	if (orientation == VERTICAL)
 		scrollbars[orientation].size = box.GetSize(BoxArea::Margin).x;
@@ -229,9 +238,48 @@ void ElementScroll::UpdateScrollElementProperties(Element* scroll_element)
 
 	Context* context = element->GetContext();
 
+	ApplyScrollbarStyle(scroll_element);
+
 	const float dp_ratio = (context ? context->GetDensityIndependentPixelRatio() : 1.0f);
 	const Vector2f vp_dimensions = (context ? Vector2f(context->GetDimensions()) : Vector2f(1.0f));
 	scroll_element->Update(dp_ratio, vp_dimensions);
+}
+
+bool ElementScroll::IsScrollbarHidden() const
+{
+	const Property* width = element->GetLocalProperty(PropertyId::ScrollbarWidth);
+	return width && width->unit == Unit::KEYWORD && width->Get<ScrollbarWidth>() == ScrollbarWidth::None;
+}
+
+void ElementScroll::ApplyScrollbarStyle(Element* scroll_element)
+{
+	const Property* width = element->GetLocalProperty(PropertyId::ScrollbarWidth);
+	if (width && scroll_element != corner)
+	{
+		const PropertyId size_id = (scroll_element == scrollbars[VERTICAL].element ? PropertyId::Width : PropertyId::Height);
+		if (width->unit != Unit::KEYWORD)
+			scroll_element->SetProperty(size_id, *width);
+		else if (width->Get<ScrollbarWidth>() == ScrollbarWidth::Thin)
+			scroll_element->SetProperty(size_id, Property(6.f, Unit::DP));
+		else
+			scroll_element->RemoveProperty(size_id);
+	}
+
+	const Property* color = element->GetProperty(PropertyId::ScrollbarColor);
+	StringList colors;
+	if (color && color->unit == Unit::STRING && color->Get<String>() != "auto")
+		StringUtilities::ExpandString(colors, color->Get<String>(), ' ', '(', ')', true);
+	if (colors.size() != 2)
+		return;
+	scroll_element->SetProperty("background-color", colors[1]);
+	for (int i = 0; i < scroll_element->GetNumChildren(true); i++)
+	{
+		Element* child = scroll_element->GetChild(i);
+		if (child->GetTagName() == "sliderbar")
+			child->SetProperty("background-color", colors[0]);
+		else if (child->GetTagName() == "slidertrack")
+			child->SetProperty("background-color", colors[1]);
+	}
 }
 
 ElementScroll::Scrollbar::Scrollbar() {}

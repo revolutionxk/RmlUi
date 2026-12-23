@@ -7,6 +7,7 @@
 #include "../../../Include/RmlUi/Core/StyleSheet.h"
 #include "../../../Include/RmlUi/Core/Texture.h"
 #include "../../../Include/RmlUi/Core/URL.h"
+#include "../ImageLayer.h"
 #include "../TextureDatabase.h"
 
 namespace Rml {
@@ -127,7 +128,7 @@ void ElementImage::OnPropertyChange(const PropertyIdSet& changed_properties)
 
 	if (changed_properties.Contains(PropertyId::ImageColor) || changed_properties.Contains(PropertyId::Opacity))
 		geometry_dirty = true;
-	if (changed_properties.Contains(PropertyId::ObjectFit))
+	if (changed_properties.Contains(PropertyId::ObjectFit) || changed_properties.Contains(PropertyId::ObjectPosition))
 		geometry_dirty = true;
 	if (changed_properties.Contains(PropertyId::ImageRendering))
 		texture_dirty = true;
@@ -214,13 +215,16 @@ void ElementImage::FitObject(Vector2f& position, Vector2f& size, Vector2f (&texc
 	default: break;
 	}
 
+	const Property* object_position = GetProperty(PropertyId::ObjectPosition);
 	const Vector2f scaled = natural * scale;
-	const Vector2f shown = Math::Min(scaled, size);
-	const Vector2f hidden = (scaled - shown) * 0.5f / scaled * (texcoords[1] - texcoords[0]);
-	texcoords[0] += hidden;
-	texcoords[1] -= hidden;
-	position += (size - shown) * 0.5f;
-	size = shown;
+	const Vector2f offset = ResolveImagePosition(object_position->Get<String>(), this, size - scaled);
+	const Vector2f shown_min = Math::Max(offset, Vector2f(0.f));
+	const Vector2f shown_max = Math::Min(offset + scaled, size);
+	const Vector2f texcoords_size = texcoords[1] - texcoords[0];
+	texcoords[1] = texcoords[0] + (shown_max - offset) / scaled * texcoords_size;
+	texcoords[0] += (shown_min - offset) / scaled * texcoords_size;
+	position += shown_min;
+	size = Math::Max(shown_max - shown_min, Vector2f(0.f));
 }
 
 bool ElementImage::LoadTexture()

@@ -60,6 +60,10 @@ private:
 		float size = 0;
 	};
 
+	// Applies the 'scrollbar-width' and 'scrollbar-color' properties to the given scrollbar.
+	void ApplyScrollbarStyle(Element* scroll_element);
+	bool IsScrollbarHidden() const;
+
 	// Creates one of the scroll component's scrollbar.
 	bool CreateScrollbar(Orientation orientation);
 	// Creates the scrollbar corner.
