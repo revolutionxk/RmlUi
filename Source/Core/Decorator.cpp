@@ -11,6 +11,16 @@ Decorator::Decorator() {}
 
 Decorator::~Decorator() {}
 
+Vector2f Decorator::GetImageSize(Element* /*element*/) const
+{
+	return {};
+}
+
+DecoratorDataHandle Decorator::GenerateImageData(Element* /*element*/, Mesh /*mesh*/, Vector2f /*image_size*/) const
+{
+	return INVALID_DECORATORDATAHANDLE;
+}
+
 int Decorator::AddTexture(Texture texture)
 {
 	if (!texture)

@@ -23,6 +23,7 @@
 #include "DataViewDefault.h"
 #include "DecoratorGradient.h"
 #include "DecoratorNinePatch.h"
+#include "DecoratorPicture.h"
 #include "DecoratorShader.h"
 #include "DecoratorText.h"
 #include "DecoratorTiledBox.h"
@@ -39,6 +40,7 @@
 #include "EventInstancerDefault.h"
 #include "FilterBasic.h"
 #include "FilterBlur.h"
+#include "FilterColor.h"
 #include "FilterDropShadow.h"
 #include "FontEffectBlur.h"
 #include "FontEffectGlow.h"
@@ -88,6 +90,7 @@ struct DefaultInstancers {
 	DecoratorTiledBoxInstancer decorator_tiled_box;
 	DecoratorTiledImageInstancer decorator_image;
 	DecoratorNinePatchInstancer decorator_ninepatch;
+	DecoratorPictureInstancer decorator_picture;
 	DecoratorShaderInstancer decorator_shader;
 	DecoratorStraightGradientInstancer decorator_straight_gradient;
 	DecoratorLinearGradientInstancer decorator_linear_gradient;
@@ -100,6 +103,7 @@ struct DefaultInstancers {
 	FilterBasicInstancer filter_basic_d1 = {FilterBasicInstancer::ValueType::NumberPercent, "1"};
 	FilterBlurInstancer filter_blur;
 	FilterDropShadowInstancer filter_drop_shadow;
+	FilterTintInstancer filter_tint;
 
 	// Font effects
 	FontEffectBlurInstancer font_effect_blur;
@@ -199,6 +203,7 @@ void Factory::Initialise()
 	RegisterDecoratorInstancer("tiled-box", &default_instancers.decorator_tiled_box);
 	RegisterDecoratorInstancer("image", &default_instancers.decorator_image);
 	RegisterDecoratorInstancer("ninepatch", &default_instancers.decorator_ninepatch);
+	RegisterDecoratorInstancer("url", &default_instancers.decorator_picture);
 	RegisterDecoratorInstancer("shader", &default_instancers.decorator_shader);
 
 	RegisterDecoratorInstancer("gradient", &default_instancers.decorator_straight_gradient);
@@ -224,6 +229,7 @@ void Factory::Initialise()
 
 	RegisterFilterInstancer("blur", &default_instancers.filter_blur);
 	RegisterFilterInstancer("drop-shadow", &default_instancers.filter_drop_shadow);
+	RegisterFilterInstancer("tint", &default_instancers.filter_tint);
 
 	// Font effect instancers
 	RegisterFontEffectInstancer("blur", &default_instancers.font_effect_blur);

@@ -43,6 +43,8 @@ add_library(rmlui_core
 	DecoratorGradient.h
 	DecoratorNinePatch.cpp
 	DecoratorNinePatch.h
+	DecoratorPicture.cpp
+	DecoratorPicture.h
 	DecoratorShader.cpp
 	DecoratorShader.h
 	DecoratorText.cpp
@@ -100,6 +102,8 @@ add_library(rmlui_core
 	FilterBasic.h
 	FilterBlur.cpp
 	FilterBlur.h
+	FilterColor.cpp
+	FilterColor.h
 	FilterDropShadow.cpp
 	FilterDropShadow.h
 	FontEffect.cpp
@@ -119,6 +123,8 @@ add_library(rmlui_core
 	GeometryBoxShadow.cpp
 	GeometryBoxShadow.h
 	IdNameMap.h
+	ImageLayer.cpp
+	ImageLayer.h
 	Log.cpp
 	LogDefault.cpp
 	LogDefault.h
@@ -214,6 +220,8 @@ add_library(rmlui_core
 	TransformState.h
 	TransformUtilities.cpp
 	TransformUtilities.h
+	ValueList.cpp
+	ValueList.h
 	Tween.cpp
 	TypeConverter.cpp
 	URL.cpp

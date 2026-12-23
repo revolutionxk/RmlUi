@@ -4,6 +4,7 @@
 #include "../../Include/RmlUi/Core/PropertyIdSet.h"
 #include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "IdNameMap.h"
+#include "FilterColor.h"
 #include "PropertyParserAnimation.h"
 #include "PropertyParserBoxShadow.h"
 #include "PropertyParserColorStopList.h"
@@ -417,7 +418,7 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterProperty(PropertyId::BoxShadow, "box-shadow", "none", false, false).AddParser("box_shadow");
 	RegisterProperty(PropertyId::TextShadow, "text-shadow", "none", true, false).AddParser("string");
 	RegisterProperty(PropertyId::TextStroke, "text-stroke", "none", true, false).AddParser("string");
-	RegisterProperty(PropertyId::MixBlendMode, "mix-blend-mode", "", false, false).AddParser("filter");
+	RegisterProperty(PropertyId::MixBlendMode, "mix-blend-mode", "normal", false, false).AddParser("keyword", FilterBlend::Keywords);
 
 	RegisterProperty(PropertyId::OutlineWidth, "outline-width", "0px", false, false).AddParser("length");
 	RegisterProperty(PropertyId::OutlineColor, "outline-color", "white", false, false).AddParser("color");
@@ -472,6 +473,14 @@ void StyleSheetSpecification::RegisterDefaultProperties()
 	RegisterShorthand(ShorthandId::Flex, "flex", "flex-grow, flex-shrink, flex-basis", ShorthandType::Flex);
 	RegisterShorthand(ShorthandId::FlexFlow, "flex-flow", "flex-direction, flex-wrap", ShorthandType::FallThrough);
 
+
+	RegisterProperty(PropertyId::BorderImage, "border-image", "none", false, false).AddParser("string");
+
+	RegisterProperty(PropertyId::BackgroundImage, "background-image", "", false, false).AddParser("decorator");
+	RegisterProperty(PropertyId::BackgroundClip, "background-clip", "border-box", false, false).AddParser("string");
+	RegisterProperty(PropertyId::BackgroundOrigin, "background-origin", "padding-box", false, false).AddParser("string");
+	RegisterProperty(PropertyId::BackgroundBlendMode, "background-blend-mode", "normal", false, false).AddParser("string");
+	RegisterProperty(PropertyId::MaskMode, "mask-mode", "match-source", false, false).AddParser("keyword", "match-source, alpha, luminance");
 
 	RegisterProperty(PropertyId::TextDecorationColor, "text-decoration-color", "auto", true, false).AddParser("keyword", "auto").AddParser("color");
 	RegisterProperty(PropertyId::TextDecorationStyle, "text-decoration-style", "solid", true, false).AddParser("keyword", "solid, double, dotted, dashed, wavy");

@@ -1940,13 +1940,15 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::BorderRightColor) ||  //
 		changed_properties.Contains(PropertyId::BorderBottomColor) || //
 		changed_properties.Contains(PropertyId::BorderLeftColor) ||   //
+		changed_properties.Contains(PropertyId::BorderImage) ||       //
 		changed_properties.Contains(PropertyId::Opacity))
 	{
 		meta->background_border.DirtyBorder();
 	}
 
 	// Dirty the effects if they've changed.
-	if (border_radius_changed || filter_or_mask_changed || changed_properties.Contains(PropertyId::Decorator))
+	if (border_radius_changed || filter_or_mask_changed || changed_properties.Contains(PropertyId::Decorator) ||
+		changed_properties.Contains(PropertyId::BackgroundImage) || changed_properties.Contains(PropertyId::BorderImage))
 	{
 		meta->effects.DirtyEffects();
 	}
@@ -1963,7 +1965,10 @@ void Element::OnPropertyChange(const PropertyIdSet& changed_properties)
 		changed_properties.Contains(PropertyId::ImageColor) || changed_properties.Contains(PropertyId::BackgroundSize) ||
 		changed_properties.Contains(PropertyId::BackgroundPosition) || changed_properties.Contains(PropertyId::BackgroundRepeat) ||
 		changed_properties.Contains(PropertyId::BackgroundTint) || changed_properties.Contains(PropertyId::MaskSize) ||
-		changed_properties.Contains(PropertyId::MaskPosition) || changed_properties.Contains(PropertyId::MaskRepeat))
+		changed_properties.Contains(PropertyId::MaskPosition) || changed_properties.Contains(PropertyId::MaskRepeat) ||
+		changed_properties.Contains(PropertyId::BackgroundClip) || changed_properties.Contains(PropertyId::BackgroundOrigin) ||
+		changed_properties.Contains(PropertyId::BackgroundBlendMode) || changed_properties.Contains(PropertyId::ImageRendering) ||
+		(changed_properties.Contains(PropertyId::BackgroundColor) && GetLocalProperty(PropertyId::BackgroundClip)))
 	{
 		meta->effects.DirtyEffectsData();
 	}

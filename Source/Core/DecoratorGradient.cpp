@@ -121,6 +121,19 @@ static ColorStopList ResolveColorStops(Element* element, const float gradient_li
 	return stops;
 }
 
+// Gradients are evaluated from the texture coordinates, given in pixels from the top-left of the painted area.
+static Mesh GenerateGradientMesh(Element* element, const RenderBox& render_box)
+{
+	Mesh mesh;
+	const byte alpha = byte(element->GetComputedValues().opacity() * 255.f);
+	MeshUtilities::GenerateBackground(mesh, render_box, ColourbPremultiplied(alpha, alpha));
+
+	const Vector2f render_offset = render_box.GetFillOffset();
+	for (Vertex& vertex : mesh.vertices)
+		vertex.tex_coord = vertex.position - render_offset;
+	return mesh;
+}
+
 DecoratorStraightGradient::DecoratorStraightGradient() {}
 
 DecoratorStraightGradient::~DecoratorStraightGradient() {}
@@ -235,14 +248,19 @@ bool DecoratorLinearGradient::Initialise(bool in_repeating, Corner in_corner, fl
 
 DecoratorDataHandle DecoratorLinearGradient::GenerateElementData(Element* element, BoxArea paint_area) const
 {
+	const RenderBox render_box = element->GetRenderBox(paint_area);
+	return GenerateImageData(element, GenerateGradientMesh(element, render_box), render_box.GetFillSize());
+}
+
+DecoratorDataHandle DecoratorLinearGradient::GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const
+{
 	RenderManager* render_manager = element->GetRenderManager();
 	if (!render_manager)
 		return INVALID_DECORATORDATAHANDLE;
 
 	RMLUI_ASSERT(!color_stops.empty());
 
-	const RenderBox render_box = element->GetRenderBox(paint_area);
-	LinearGradientShape gradient_shape = CalculateShape(render_box.GetFillSize());
+	LinearGradientShape gradient_shape = CalculateShape(image_size);
 
 	// One-pixel minimum color stop spacing to avoid aliasing.
 	const float soft_spacing = 1.f / gradient_shape.length;
@@ -259,15 +277,6 @@ DecoratorDataHandle DecoratorLinearGradient::GenerateElementData(Element* elemen
 		});
 	if (!shader)
 		return INVALID_DECORATORDATAHANDLE;
-
-	Mesh mesh;
-	const ComputedValues& computed = element->GetComputedValues();
-	const byte alpha = byte(computed.opacity() * 255.f);
-	MeshUtilities::GenerateBackground(mesh, render_box, ColourbPremultiplied(alpha, alpha));
-
-	const Vector2f render_offset = render_box.GetFillOffset();
-	for (Vertex& vertex : mesh.vertices)
-		vertex.tex_coord = vertex.position - render_offset;
 
 	ShaderElementData* element_data =
 		GetShaderElementDataPool().AllocateAndConstruct(render_manager->MakeGeometry(std::move(mesh)), std::move(shader));
@@ -403,16 +412,19 @@ bool DecoratorRadialGradient::Initialise(bool in_repeating, Shape in_shape, Size
 
 DecoratorDataHandle DecoratorRadialGradient::GenerateElementData(Element* element, BoxArea paint_area) const
 {
+	const RenderBox render_box = element->GetRenderBox(paint_area);
+	return GenerateImageData(element, GenerateGradientMesh(element, render_box), render_box.GetFillSize());
+}
+
+DecoratorDataHandle DecoratorRadialGradient::GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const
+{
 	RenderManager* render_manager = element->GetRenderManager();
 	if (!render_manager)
 		return INVALID_DECORATORDATAHANDLE;
 
 	RMLUI_ASSERT(!color_stops.empty() && (shape == Shape::Circle || shape == Shape::Ellipse));
 
-	const RenderBox render_box = element->GetRenderBox(paint_area);
-	const Vector2f dimensions = render_box.GetFillSize();
-
-	RadialGradientShape gradient_shape = CalculateRadialGradientShape(element, dimensions);
+	RadialGradientShape gradient_shape = CalculateRadialGradientShape(element, image_size);
 
 	// One-pixel minimum color stop spacing to avoid aliasing.
 	const float soft_spacing = 1.f / Math::Min(gradient_shape.radius.x, gradient_shape.radius.y);
@@ -428,15 +440,6 @@ DecoratorDataHandle DecoratorRadialGradient::GenerateElementData(Element* elemen
 		});
 	if (!shader)
 		return INVALID_DECORATORDATAHANDLE;
-
-	Mesh mesh;
-	const ComputedValues& computed = element->GetComputedValues();
-	const byte alpha = byte(computed.opacity() * 255.f);
-	MeshUtilities::GenerateBackground(mesh, render_box, ColourbPremultiplied(alpha, alpha));
-
-	const Vector2f render_offset = render_box.GetFillOffset();
-	for (Vertex& vertex : mesh.vertices)
-		vertex.tex_coord = vertex.position - render_offset;
 
 	ShaderElementData* element_data =
 		GetShaderElementDataPool().AllocateAndConstruct(render_manager->MakeGeometry(std::move(mesh)), std::move(shader));
@@ -602,17 +605,20 @@ bool DecoratorConicGradient::Initialise(bool in_repeating, float in_angle, Vecto
 
 DecoratorDataHandle DecoratorConicGradient::GenerateElementData(Element* element, BoxArea paint_area) const
 {
+	const RenderBox render_box = element->GetRenderBox(paint_area);
+	return GenerateImageData(element, GenerateGradientMesh(element, render_box), render_box.GetFillSize());
+}
+
+DecoratorDataHandle DecoratorConicGradient::GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const
+{
 	RenderManager* render_manager = element->GetRenderManager();
 	if (!render_manager)
 		return INVALID_DECORATORDATAHANDLE;
 
 	RMLUI_ASSERT(!color_stops.empty());
 
-	const RenderBox render_box = element->GetRenderBox(paint_area);
-	const Vector2f dimensions = render_box.GetFillSize();
-
 	const Vector2f center =
-		Vector2f{element->ResolveNumericValue(position.x, dimensions.x), element->ResolveNumericValue(position.y, dimensions.y)}.Round();
+		Vector2f{element->ResolveNumericValue(position.x, image_size.x), element->ResolveNumericValue(position.y, image_size.y)}.Round();
 
 	ColorStopList resolved_stops = ResolveColorStops(element, 1.f, 0.f, color_stops);
 
@@ -625,15 +631,6 @@ DecoratorDataHandle DecoratorConicGradient::GenerateElementData(Element* element
 		});
 	if (!shader)
 		return INVALID_DECORATORDATAHANDLE;
-
-	Mesh mesh;
-	const ComputedValues& computed = element->GetComputedValues();
-	const byte alpha = byte(computed.opacity() * 255.f);
-	MeshUtilities::GenerateBackground(mesh, render_box, ColourbPremultiplied(alpha, alpha));
-
-	const Vector2f render_offset = render_box.GetFillOffset();
-	for (Vertex& vertex : mesh.vertices)
-		vertex.tex_coord = vertex.position - render_offset;
 
 	ShaderElementData* element_data =
 		GetShaderElementDataPool().AllocateAndConstruct(render_manager->MakeGeometry(std::move(mesh)), std::move(shader));

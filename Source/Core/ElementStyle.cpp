@@ -1414,6 +1414,15 @@ void ElementStyle::ComputeValue(Style::ComputedValues& values, float dp_ratio, V
 	// Unhandled properties. Must be manually retrieved with 'GetProperty()'.
 	case PropertyId::FillImage:
 	case PropertyId::CaretColor:
+	case PropertyId::TextShadow:
+	case PropertyId::TextStroke:
+	case PropertyId::MixBlendMode:
+	case PropertyId::BorderImage:
+	case PropertyId::BackgroundImage:
+	case PropertyId::BackgroundClip:
+	case PropertyId::BackgroundOrigin:
+	case PropertyId::BackgroundBlendMode:
+	case PropertyId::MaskMode:
 	case PropertyId::TextDecorationColor:
 	case PropertyId::TextDecorationStyle:
 	case PropertyId::TextDecorationThickness:

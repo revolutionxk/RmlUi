@@ -66,6 +66,9 @@ public:
 
 	void RenderElement(Element* element, DecoratorDataHandle element_data) const override;
 
+	bool IsImage() const override { return true; }
+	DecoratorDataHandle GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const override;
+
 private:
 	struct LinearGradientShape {
 		// Gradient line starting and ending points.
@@ -127,6 +130,9 @@ public:
 
 	void RenderElement(Element* element, DecoratorDataHandle element_data) const override;
 
+	bool IsImage() const override { return true; }
+	DecoratorDataHandle GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const override;
+
 private:
 	struct RadialGradientShape {
 		Vector2f center, radius;
@@ -174,6 +180,9 @@ public:
 	void ReleaseElementData(DecoratorDataHandle element_data) const override;
 
 	void RenderElement(Element* element, DecoratorDataHandle element_data) const override;
+
+	bool IsImage() const override { return true; }
+	DecoratorDataHandle GenerateImageData(Element* element, Mesh mesh, Vector2f image_size) const override;
 
 private:
 	bool repeating = false;

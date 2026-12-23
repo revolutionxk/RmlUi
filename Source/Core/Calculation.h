@@ -5,6 +5,8 @@
 
 namespace Rml {
 
+class Element;
+
 struct CalculationContext {
 	float font_size = 16.f;
 	float document_font_size = 16.f;
@@ -24,5 +26,10 @@ inline bool NamesCalculation(float value)
 }
 
 float EvaluateCalculation(float name, float base_value);
+
+/// Resolves a parsed length, percentage, or calculation to pixels.
+float ResolveLengthPercentage(const Property& property, Element* element, float base_value);
+/// Parses and resolves a length, percentage, or calculation to pixels. Returns false if the value is not valid.
+bool ResolveLengthPercentage(float& result, const String& value, Element* element, float base_value);
 
 } // namespace Rml

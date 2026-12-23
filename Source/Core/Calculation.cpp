@@ -1,6 +1,11 @@
 #include "Calculation.h"
+#include "../../Include/RmlUi/Core/ComputedValues.h"
+#include "../../Include/RmlUi/Core/Context.h"
+#include "../../Include/RmlUi/Core/ElementDocument.h"
 #include "../../Include/RmlUi/Core/Math.h"
+#include "../../Include/RmlUi/Core/PropertyParser.h"
 #include "../../Include/RmlUi/Core/StringUtilities.h"
+#include "../../Include/RmlUi/Core/StyleSheetSpecification.h"
 #include "ComputeProperty.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -347,6 +352,33 @@ float EvaluateCalculation(float name, float base_value)
 		return 0.f;
 	const Calculation& calculation = calculations[index];
 	return Evaluate(calculation, calculation.back(), base_value);
+}
+
+float ResolveLengthPercentage(const Property& property, Element* element, float base_value)
+{
+	if (property.unit != Unit::CALCULATION)
+		return element->ResolveNumericValue(property.GetNumericValue(), base_value);
+
+	CalculationContext context;
+	context.font_size = element->GetComputedValues().font_size();
+	if (ElementDocument* document = element->GetOwnerDocument())
+		context.document_font_size = document->GetComputedValues().font_size();
+	if (Context* element_context = element->GetContext())
+	{
+		context.dp_ratio = element_context->GetDensityIndependentPixelRatio();
+		context.vp_dimensions = Vector2f(element_context->GetDimensions());
+	}
+	const Property resolved = ResolveCalculation(property, context);
+	return resolved.unit == Unit::PERCENT ? EvaluateCalculation(resolved.Get<float>(), base_value) : resolved.Get<float>();
+}
+
+bool ResolveLengthPercentage(float& result, const String& value, Element* element, float base_value)
+{
+	Property property;
+	if (!StyleSheetSpecification::GetParser("length_percent")->ParseValue(property, value, {}))
+		return false;
+	result = ResolveLengthPercentage(property, element, base_value);
+	return true;
 }
 
 } // namespace Rml

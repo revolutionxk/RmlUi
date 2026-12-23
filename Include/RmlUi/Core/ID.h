@@ -187,6 +187,13 @@ enum class PropertyId : uint8_t {
 	NavDown,
 	NavLeft,
 
+	BorderImage,
+
+	BackgroundImage,
+	BackgroundClip,
+	BackgroundOrigin,
+	BackgroundBlendMode,
+	MaskMode,
 
 	TextDecorationColor,
 	TextDecorationStyle,
