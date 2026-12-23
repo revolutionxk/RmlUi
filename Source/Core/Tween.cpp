@@ -102,8 +102,43 @@ Tween::Tween(CallbackFnc callback, Direction direction) : callback(callback)
 	if (direction & Out)
 		type_out = Callback;
 }
+Tween Tween::CubicBezier(float x1, float y1, float x2, float y2)
+{
+	Tween tween(Bezier, InOut);
+	tween.points = {x1, y1, x2, y2};
+	return tween;
+}
+
+Tween Tween::Stairs(int count, bool jumps_at_start)
+{
+	Tween tween(Steps, InOut);
+	tween.points = {float(Math::Max(count, 1)), jumps_at_start ? 1.f : 0.f, 0.f, 0.f};
+	return tween;
+}
+
+static float EvaluateBezier(const Array<float, 4>& points, float x)
+{
+	const auto At = [](float a, float b, float s) { return ((1.f - 3.f * b + 3.f * a) * s + (3.f * b - 6.f * a)) * s * s + 3.f * a * s; };
+	float low = 0.f;
+	float high = 1.f;
+	float s = x;
+	for (int i = 0; i < 24; i++)
+	{
+		const float found = At(points[0], points[2], s);
+		if (Math::Absolute(found - x) < 1e-5f)
+			break;
+		(found < x ? low : high) = s;
+		s = 0.5f * (low + high);
+	}
+	return At(points[1], points[3], s);
+}
+
 float Tween::operator()(float t) const
 {
+	if (type_in == Bezier)
+		return t <= 0.f ? 0.f : t >= 1.f ? 1.f : EvaluateBezier(points, t);
+	if (type_in == Steps)
+		return t >= 1.f ? 1.f : Math::Min(Math::RoundDown(t * points[0]) + points[1], points[0]) / points[0];
 	if (type_in != None && type_out == None)
 	{
 		return in(t);
@@ -126,7 +161,7 @@ void Tween::reverse()
 
 bool Tween::operator==(const Tween& other) const
 {
-	return type_in == other.type_in && type_out == other.type_out && callback == other.callback;
+	return type_in == other.type_in && type_out == other.type_out && callback == other.callback && points == other.points;
 }
 
 bool Tween::operator!=(const Tween& other) const
@@ -137,7 +172,7 @@ bool Tween::operator!=(const Tween& other) const
 String Tween::to_string() const
 {
 	static const Array<String, size_t(Count)> type_str = {
-		{"none", "back", "bounce", "circular", "cubic", "elastic", "exponential", "linear", "quadratic", "quartic", "quintic", "sine", "callback"}};
+		{"none", "back", "bounce", "circular", "cubic", "elastic", "exponential", "linear", "quadratic", "quartic", "quintic", "sine", "callback", "cubic-bezier", "steps"}};
 
 	if (size_t(type_in) < type_str.size() && size_t(type_out) < type_str.size())
 	{

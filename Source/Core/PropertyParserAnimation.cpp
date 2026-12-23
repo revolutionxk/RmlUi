@@ -7,6 +7,20 @@
 
 namespace Rml {
 
+static bool ParseTweenFunction(Tween& tween, const String& argument)
+{
+	float a = 0.f, b = 0.f, c = 0.f, d = 0.f;
+	int count = 0;
+	char side[8] = {};
+	if (sscanf(argument.c_str(), "cubic-bezier|%f|%f|%f|%f", &a, &b, &c, &d) == 4)
+		tween = Tween::CubicBezier(a, b, c, d);
+	else if (sscanf(argument.c_str(), "steps|%d|%7s", &count, side) == 2)
+		tween = Tween::Stairs(count, String(side) == "start");
+	else
+		return false;
+	return true;
+}
+
 enum class KeywordType { None, Tween, All, Alternate, Infinite, Paused };
 
 struct Keyword {
@@ -129,6 +143,8 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 			if (argument.empty())
 				continue;
 
+			if (ParseTweenFunction(animation.tween, argument))
+				continue;
 			// See if we have a <keyword> or <tween> specifier as defined in keywords
 			auto it = parser_data->keywords.find(StringUtilities::ToLower(argument));
 			if (it != parser_data->keywords.end() && it->second.ValidAnimation())
@@ -234,6 +250,9 @@ bool PropertyParserAnimation::ParseTransition(Property& property, const StringLi
 		for (auto& argument : arguments)
 		{
 			if (argument.empty())
+				continue;
+
+			if (ParseTweenFunction(transition.tween, argument))
 				continue;
 
 			// See if we have a <keyword> or <tween> specifier as defined in keywords
