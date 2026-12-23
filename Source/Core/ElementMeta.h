@@ -25,6 +25,7 @@ struct ElementMeta {
 	ElementScroll scroll;
 	Style::ComputedValues computed_values;
 	AnimationList started_animations;
+	PropertyIdSet filled_properties;
 };
 
 struct ElementMetaPool {

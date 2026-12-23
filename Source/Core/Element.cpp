@@ -2758,7 +2758,7 @@ void Element::HandleAnimationProperty()
 		dirty_animation = false;
 
 		const AnimationList* animation_list = meta->computed_values.animation();
-		bool element_has_animations = ((animation_list && !animation_list->empty()) || !animations.empty());
+		bool element_has_animations = ((animation_list && !animation_list->empty()) || !animations.empty() || !meta->filled_properties.Empty());
 		const StyleSheet* stylesheet = nullptr;
 
 		const AnimationList wanted_animations = animation_list ? *animation_list : AnimationList{};
@@ -2783,6 +2783,10 @@ void Element::HandleAnimationProperty()
 					RemoveProperty(it->GetPropertyId());
 
 				animations.erase(it_remove, animations.end());
+
+				for (PropertyId id : meta->filled_properties)
+					RemoveProperty(id);
+				meta->filled_properties.Clear();
 			}
 
 			// Start animations
@@ -2850,6 +2854,17 @@ void Element::HandleAnimationProperty()
 	}
 }
 
+bool Element::IsAnimating() const
+{
+	return !animations.empty();
+}
+
+bool Element::KeepsAnimatedValue() const
+{
+	const AnimationList& list = meta->started_animations;
+	return std::any_of(list.begin(), list.end(), [](const Animation& animation) { return animation.fill_forwards; });
+}
+
 void Element::AdvanceAnimations()
 {
 	if (!animations.empty())
@@ -2882,7 +2897,9 @@ void Element::AdvanceAnimations()
 
 			// Remove completed transition- and animation-initiated properties.
 			// Should behave like in HandleTransitionProperty() and HandleAnimationProperty() respectively.
-			if (it->GetOrigin() != ElementAnimationOrigin::User)
+			if (it->GetOrigin() == ElementAnimationOrigin::Animation && KeepsAnimatedValue())
+				meta->filled_properties.Insert(it->GetPropertyId());
+			else if (it->GetOrigin() != ElementAnimationOrigin::User)
 				RemoveProperty(it->GetPropertyId());
 		}
 

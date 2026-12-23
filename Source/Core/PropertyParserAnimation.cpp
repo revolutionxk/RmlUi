@@ -145,6 +145,12 @@ bool PropertyParserAnimation::ParseAnimation(Property& property, const StringLis
 
 			if (ParseTweenFunction(animation.tween, argument))
 				continue;
+			if (argument == "forwards")
+			{
+				animation.fill_forwards = true;
+				continue;
+			}
+
 			// See if we have a <keyword> or <tween> specifier as defined in keywords
 			auto it = parser_data->keywords.find(StringUtilities::ToLower(argument));
 			if (it != parser_data->keywords.end() && it->second.ValidAnimation())

@@ -13,6 +13,7 @@ struct Animation {
 	float delay = 0.0f;
 	bool alternate = false;
 	bool paused = false;
+	bool fill_forwards = false;
 	int num_iterations = 1;
 	String name;
 };
@@ -38,7 +39,7 @@ struct TransitionList {
 inline bool operator==(const Animation& a, const Animation& b)
 {
 	return a.duration == b.duration && a.tween == b.tween && a.delay == b.delay && a.alternate == b.alternate && a.paused == b.paused &&
-		a.num_iterations == b.num_iterations && a.name == b.name;
+		a.fill_forwards == b.fill_forwards && a.num_iterations == b.num_iterations && a.name == b.name;
 }
 inline bool operator!=(const Animation& a, const Animation& b)
 {

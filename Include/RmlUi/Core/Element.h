@@ -250,6 +250,9 @@ public:
 	bool AddAnimationKey(const String& property_name, const Property& target_value, float duration, Tween tween = Tween{});
 	bool AddAnimationKey(PropertyId id, const Property& target_value, float duration, Tween tween = Tween{});
 
+	/// Returns true while an animation or a transition runs on this element.
+	bool IsAnimating() const;
+
 	/// Iterator for the local (non-inherited) properties defined on this element.
 	/// @param[in] filter_inherited_by If set, only iterates properties that are inherited by the given element.
 	/// @warning Modifying the element's properties or classes invalidates the iterator.
@@ -704,6 +707,7 @@ private:
 
 	/// Advances the animations (including transitions) forward in time.
 	void AdvanceAnimations();
+	bool KeepsAnimatedValue() const;
 
 	// State flags are packed together for compact data layout.
 	bool local_stacking_context;
