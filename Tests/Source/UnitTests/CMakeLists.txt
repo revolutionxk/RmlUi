@@ -30,6 +30,7 @@ add_executable(${TARGET_NAME}
 	Navigation.cpp
 	Properties.cpp
 	PropertySpecification.cpp
+	Scss.cpp
 	Selectors.cpp
 	Specificity_Basic.cpp
 	Specificity_MediaQuery.cpp

@@ -2,13 +2,14 @@
 #include "../../Include/RmlUi/Core/ComputedValues.h"
 #include "../../Include/RmlUi/Core/Context.h"
 #include "../../Include/RmlUi/Core/Core.h"
+#include "../../Include/RmlUi/Core/FileInterface.h"
 #include "../../Include/RmlUi/Core/Profiling.h"
 #include "../../Include/RmlUi/Core/PropertyDictionary.h"
 #include "../../Include/RmlUi/Core/StreamMemory.h"
-#include "../../Include/RmlUi/Core/SystemInterface.h"
 #include "../../Include/RmlUi/Core/StyleSheet.h"
 #include "../../Include/RmlUi/Core/Utilities.h"
 #include "ComputeProperty.h"
+#include "Scss/ScssCompiler.h"
 #include "StyleSheetParser.h"
 
 namespace Rml {
@@ -21,12 +22,14 @@ bool StyleSheetContainer::LoadStyleSheetContainer(Stream* stream, int begin_line
 {
 	String source;
 	stream->Read(source, stream->Length());
-	GetSystemInterface()->TranslateStyleSheet(source, stream->GetSourceURL().GetPathedFileName());
-	StreamMemory translated(reinterpret_cast<const byte*>(source.data()), source.size());
-	translated.SetSourceURL(stream->GetSourceURL());
+
+	Scss::Compiler compiler([](const String& path, String& contents) { return GetFileInterface()->LoadFile(path, contents); });
+	source = compiler.Compile(source, stream->GetSourceURL().GetPathedFileName(), begin_line_number);
+	StreamMemory compiled(reinterpret_cast<const byte*>(source.data()), source.size());
+	compiled.SetSourceURL(stream->GetSourceURL());
 
 	StyleSheetParser parser;
-	bool result = parser.Parse(media_blocks, &translated, begin_line_number);
+	bool result = parser.Parse(media_blocks, &compiled, begin_line_number);
 	return result;
 }
 

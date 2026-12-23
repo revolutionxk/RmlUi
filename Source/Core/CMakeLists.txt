@@ -399,6 +399,7 @@ target_compile_definitions(rmlui_core PRIVATE "RMLUI_VERSION=\"${RMLUI_VERSION_S
 
 add_subdirectory("Elements")
 add_subdirectory("Layout")
+add_subdirectory("Scss")
 
 # Set up definitions to export functions and classes as appropriate
 get_target_property(rmlui_core_TYPE rmlui_core "TYPE")

@@ -65,12 +65,6 @@ public:
 
 	/// Called when the sound-in or sound-out property of an element asks for a sound.
 	virtual void PlaySound(Element* element, const String& sound);
-
-	/// Called with the text of every style sheet before it is parsed.
-	virtual void TranslateStyleSheet(String& source, const String& path);
-
-	/// Called with every declaration before it is parsed. The declarations returned are used in its place.
-	virtual void TranslateDeclaration(const String& name, const String& value, Vector<Pair<String, String>>& declarations);
 };
 
 } // namespace Rml
