@@ -276,6 +276,12 @@ bool ElementStyle::SubstituteVariables(const PropertySources& sources, String va
 	return true;
 }
 
+static bool IsCurrentColor(const Property& property)
+{
+	return property.unit == Unit::VAR_EXPRESSION && property.value.GetType() == Variant::STRING &&
+		property.value.GetReference<String>() == "currentcolor";
+}
+
 const Property* ElementStyle::ResolveVariables(const PropertySources& sources, const PropertyDictionary& substituted_shorthands, PropertyId id,
 	const Property* property, SmallUnorderedSet<String>& variable_dependencies, Property& property_storage)
 {
@@ -294,6 +300,14 @@ const Property* ElementStyle::ResolveVariables(const PropertySources& sources, c
 
 	if (property->unit != Unit::VAR_EXPRESSION)
 		return property;
+
+	if (IsCurrentColor(*property))
+	{
+		Element* owner = (id == PropertyId::Color ? sources.element->GetParentNode() : sources.element);
+		const Property* color = (owner ? owner->GetProperty(PropertyId::Color) : nullptr);
+		property_storage = (color ? *color : Property(Colourb(), Unit::COLOUR));
+		return &property_storage;
+	}
 
 	String substitution_result;
 	SmallUnorderedSet<String> cycle_chain;
@@ -1014,6 +1028,9 @@ PropertyIdSet ElementStyle::ComputeValues(Style::ComputedValues& values, const S
 			if (dirty_variables.count(variable_name) != 0)
 				dirty_properties.Insert(id);
 		}
+
+		if (dirty_properties.Contains(PropertyId::Color) && IsCurrentColor(id_property_pair.second))
+			dirty_properties.Insert(id);
 
 		if (dirty_em_properties && Any(property->unit & (Unit::EM | Unit::CALCULATION)))
 			dirty_properties.Insert(id);
