@@ -52,7 +52,13 @@ static Colourb InterpolateColour(Colourb c0, Colourb c1, float alpha)
 {
 	Colourf c0f = ColourToLinearSpace(c0);
 	Colourf c1f = ColourToLinearSpace(c1);
-	Colourf c = Mix(c0f, c1f, alpha);
+	const float weight0 = c0f.alpha * (1.0f - alpha);
+	const float weight1 = c1f.alpha * alpha;
+	const float total = weight0 + weight1;
+	if (total <= 0.0f)
+		return Colourb(c1.red, c1.green, c1.blue, 0);
+	Colourf c((c0f.red * weight0 + c1f.red * weight1) / total, (c0f.green * weight0 + c1f.green * weight1) / total,
+		(c0f.blue * weight0 + c1f.blue * weight1) / total, total);
 	return ColourFromLinearSpace(c);
 }
 

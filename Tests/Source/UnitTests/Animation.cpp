@@ -63,7 +63,7 @@ TEST_CASE("animation.decorator")
 			"horizontal-gradient(transparent transparent)",
 			"horizontal-gradient(white white)",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 		{
 			"",
@@ -72,7 +72,7 @@ TEST_CASE("animation.decorator")
 			"horizontal-gradient(transparent transparent) border-box",
 			"horizontal-gradient(white white) border-box",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f) border-box",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f) border-box",
 		},
 		{
 			"",
@@ -81,7 +81,7 @@ TEST_CASE("animation.decorator")
 			"none",
 			"horizontal-gradient(transparent transparent)",
 
-			"horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf)",
+			"horizontal-gradient(horizontal #ffffffbf #ffffffbf)",
 		},
 		{
 			"",
@@ -90,7 +90,7 @@ TEST_CASE("animation.decorator")
 			"none",
 			"horizontal-gradient(transparent transparent), horizontal-gradient(transparent transparent)",
 
-			"horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf), horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf)",
+			"horizontal-gradient(horizontal #ffffffbf #ffffffbf), horizontal-gradient(horizontal #ffffffbf #ffffffbf)",
 		},
 		{
 			"",
@@ -99,7 +99,7 @@ TEST_CASE("animation.decorator")
 			"horizontal-gradient(transparent transparent), horizontal-gradient(transparent transparent)",
 			"none",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f), horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f), horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 
 		/// Only rule declaration
@@ -110,7 +110,7 @@ TEST_CASE("animation.decorator")
 			"from_rule",
 			"to_rule",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 		{
 			"",
@@ -119,7 +119,7 @@ TEST_CASE("animation.decorator")
 			"from_rule",
 			"to_rule",
 
-			"horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf)",
+			"horizontal-gradient(horizontal #ffffffbf #ffffffbf)",
 		},
 		{
 			"start-color: transparent; stop-color: transparent;",
@@ -128,7 +128,7 @@ TEST_CASE("animation.decorator")
 			"from_rule",
 			"to_rule",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 
 		/// Mix rule and standard declaration
@@ -139,7 +139,7 @@ TEST_CASE("animation.decorator")
 			"from_rule",
 			"horizontal-gradient(white white)",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 		{
 			"",
@@ -148,7 +148,7 @@ TEST_CASE("animation.decorator")
 			"none",
 			"to_rule",
 
-			"horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf)",
+			"horizontal-gradient(horizontal #ffffffbf #ffffffbf)",
 		},
 		{
 			"start-color: transparent; stop-color: transparent;",
@@ -157,7 +157,7 @@ TEST_CASE("animation.decorator")
 			"from_rule",
 			"none",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 		{
 			"",
@@ -166,7 +166,7 @@ TEST_CASE("animation.decorator")
 			"from_rule, to_rule",
 			"horizontal-gradient(transparent transparent), horizontal-gradient(transparent transparent)",
 
-			"horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf), horizontal-gradient(horizontal #dcdcdcbf #dcdcdcbf)",
+			"horizontal-gradient(horizontal #ffffffbf #ffffffbf), horizontal-gradient(horizontal #ffffffbf #ffffffbf)",
 		},
 		{
 			"",
@@ -175,7 +175,7 @@ TEST_CASE("animation.decorator")
 			"horizontal-gradient(transparent transparent), horizontal-gradient(transparent transparent)",
 			"from_rule, to_rule",
 
-			"horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f), horizontal-gradient(horizontal #7f7f7f3f #7f7f7f3f)",
+			"horizontal-gradient(horizontal #ffffff3f #ffffff3f), horizontal-gradient(horizontal #ffffff3f #ffffff3f)",
 		},
 
 		// Standard declaration of linear gradients (consider string conversion a best-effort for now)
@@ -186,7 +186,7 @@ TEST_CASE("animation.decorator")
 			"linear-gradient(transparent, transparent)",
 			"linear-gradient(white, white)",
 
-			"linear-gradient(180deg unspecified unspecified unspecified #7d7d7d3f, #7d7d7d3f)",
+			"linear-gradient(180deg unspecified unspecified unspecified #ffffff3f, #ffffff3f)",
 		},
 		{
 			"",
@@ -195,7 +195,7 @@ TEST_CASE("animation.decorator")
 			"linear-gradient(0deg, transparent, transparent)",
 			"linear-gradient(180deg, white, white)",
 
-			"linear-gradient(45deg unspecified unspecified unspecified #7d7d7d3f, #7d7d7d3f)",
+			"linear-gradient(45deg unspecified unspecified unspecified #ffffff3f, #ffffff3f)",
 		},
 		{
 			"",
