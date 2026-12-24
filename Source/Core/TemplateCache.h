@@ -21,7 +21,7 @@ public:
 	/// Get the template by id
 	static Template* GetTemplate(const String& id);
 
-	/// Clear the template cache.
+	/// Clear the template cache. Templates are loaded again from their path the next time they are requested by id.
 	static void Clear();
 
 private:
@@ -31,6 +31,7 @@ private:
 	using Templates = UnorderedMap<String, Template*>;
 	Templates templates;
 	Templates template_ids;
+	UnorderedMap<String, String> template_paths;
 };
 
 } // namespace Rml

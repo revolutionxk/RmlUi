@@ -64,6 +64,7 @@ Template* TemplateCache::LoadTemplate(const String& name)
 		{
 			instance->templates[name] = new_template;
 			instance->template_ids[new_template->GetName()] = new_template;
+			instance->template_paths[new_template->GetName()] = name;
 		}
 	}
 	else
@@ -80,6 +81,16 @@ Template* TemplateCache::GetTemplate(const String& name)
 	Templates::iterator itr = instance->template_ids.find(name);
 	if (itr != instance->template_ids.end())
 		return (*itr).second;
+
+	auto itr_path = instance->template_paths.find(name);
+	if (itr_path != instance->template_paths.end())
+	{
+		const String path = itr_path->second;
+		LoadTemplate(path);
+		itr = instance->template_ids.find(name);
+		if (itr != instance->template_ids.end())
+			return (*itr).second;
+	}
 
 	return nullptr;
 }

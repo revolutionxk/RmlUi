@@ -2,6 +2,7 @@
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/Factory.h>
 #include <algorithm>
 #include <doctest.h>
 
@@ -303,6 +304,42 @@ TEST_CASE("template.inline+inline.identical.siblings")
 	REQUIRE(p_elements.size() == 2);
 	CHECK(StringUtilities::StripWhitespace(p_elements[0]->GetInnerRML()) == R"(Enable<span id="s1">X</span>)");
 	CHECK(StringUtilities::StripWhitespace(p_elements[1]->GetInnerRML()) == R"(Disable<span id="s2">Y</span>)");
+
+	document->Close();
+	TestsShell::ShutdownShell();
+}
+
+TEST_CASE("template.inline_after_clearing_cache")
+{
+	static const String document_rml = R"(
+<rml>
+<head>
+	<link type="text/template" href="/../Tests/Data/UnitTests/template_basic.rml"/>
+	<style>
+		body { font-family: LatoLatin; }
+	</style>
+</head>
+<body>
+	<div id="wrapper"/>
+</body>
+</rml>
+)";
+
+	Context* context = TestsShell::GetContext();
+	REQUIRE(context);
+
+	ElementDocument* document = context->LoadDocumentFromMemory(document_rml);
+	REQUIRE(document);
+	document->Show();
+
+	Factory::ClearTemplateCache();
+
+	Element* wrapper = document->GetElementById("wrapper");
+	REQUIRE(wrapper);
+	wrapper->SetInnerRML("<template src=\"basic\"><span id=\"span\">World</span></template>");
+	TestsShell::RenderLoop();
+
+	CHECK(wrapper->GetElementById("span"));
 
 	document->Close();
 	TestsShell::ShutdownShell();
